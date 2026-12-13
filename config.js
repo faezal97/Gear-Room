@@ -3,6 +3,6 @@
    supabase/setup.sql is what keeps the data private to your team.
    Never put the service_role / secret key here. */
 window.GEAR_CONFIG = {
-  supabaseUrl: '',      // e.g. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: ''   // the long "anon" / "publishable" key
+  supabaseUrl: 'https://lbpbmvxjytiuzzkltpfz.supabase.co',
+  supabaseAnonKey: 'sb_publishable_JF76SQvDCZb2RIXFZGFJmw_tqE8Zgzx'
 };
