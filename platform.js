@@ -99,26 +99,61 @@
     dlg = document.createElement('dialog');
     dlg.id = 'dlg-auth';
     dlg.innerHTML = `<form id="f-auth">
-      <h3>Sign in to Gear room</h3>
-      <p class="sub">Use the email and password you were given. You only need to do this once on each device.</p>
+      <h3 id="a-title">Sign in to Gear room</h3>
+      <p class="sub" id="a-lede">You only need to sign in once on each device.</p>
       <label>Email<input id="a-email" type="email" autocomplete="username" required placeholder="you@company.com"></label>
-      <label>Password<input id="a-pass" type="password" autocomplete="current-password" required></label>
+      <label>Password<input id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label id="a-pass2-l" hidden>Type the password again<input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></label>
       <p class="msg" id="a-msg" role="status"></p>
-      <p class="sub">Forgot your password? Ask the person who runs Gear room to reset it.</p>
-      <div class="dfoot"><button class="pri" id="a-go">Sign in</button></div>
+      <p class="sub" id="a-forgot">Forgot your password? Ask the person who runs Gear room to reset it.</p>
+      <div class="dfoot"><button type="button" id="a-switch">Create account</button><button class="pri" id="a-go">Sign in</button></div>
     </form>`;
     document.body.append(dlg);
     dlg.addEventListener('cancel', e => e.preventDefault());
     const $ = s => dlg.querySelector(s);
+    let mode = 'signin';
+    const setMode = m => {
+      mode = m; const up = m === 'signup';
+      $('#a-msg').textContent = '';
+      $('#a-title').textContent = up ? 'Create your Gear room account' : 'Sign in to Gear room';
+      $('#a-lede').textContent = up ? 'Use your work email and choose a password (at least 8 characters). You\'ll get one email to confirm it\'s you.'
+        : 'You only need to sign in once on each device.';
+      $('#a-pass2-l').hidden = !up; $('#a-pass2').required = up; $('#a-forgot').hidden = up;
+      $('#a-pass').autocomplete = up ? 'new-password' : 'current-password';
+      $('#a-go').textContent = up ? 'Create account' : 'Sign in';
+      $('#a-switch').textContent = up ? 'I already have an account' : 'Create account';
+      $('#a-email').focus();
+    };
+    $('#a-switch').onclick = () => setMode(mode === 'signin' ? 'signup' : 'signin');
     $('#f-auth').addEventListener('submit', async e => {
       e.preventDefault(); const go = $('#a-go'); go.disabled = true; $('#a-msg').textContent = '';
+      const email = $('#a-email').value.trim(), password = $('#a-pass').value;
       try {
-        const { error } = await sb.auth.signInWithPassword({ email: $('#a-email').value.trim(), password: $('#a-pass').value });
-        if (error) throw error;
+        if (mode === 'signup') {
+          if (password !== $('#a-pass2').value) { $('#a-msg').textContent = 'The two passwords are different.'; return; }
+          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) throw error;
+          if (data.user && !data.session && (data.user.identities || []).length === 0) {
+            setMode('signin'); $('#a-email').value = email;
+            $('#a-msg').textContent = 'There is already an account with this email. Sign in instead.'; return;
+          }
+          if (!data.session) {
+            setMode('signin'); $('#a-email').value = email;
+            $('#a-msg').textContent = `Almost done: we sent an email to ${email}. Click the link in it, then come back here and sign in.`;
+          }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        }
       } catch (err) {
-        $('#a-msg').textContent = /rate|too many/i.test(err.message) ? 'Too many tries. Wait a minute and try again.'
-          : /invalid|credentials/i.test(err.message) ? 'That email and password don\'t match. Check them and try again.'
-          : 'Could not sign in: ' + err.message;
+        const m = err.message || '';
+        $('#a-msg').textContent = /rate|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
+          : /not confirmed/i.test(m) ? 'Confirm your email first: click the link we sent you, then sign in.'
+          : /already registered|already exists/i.test(m) ? 'There is already an account with this email. Sign in instead.'
+          : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Gear room to create yours.'
+          : /password/i.test(m) && mode === 'signup' ? 'Choose a longer or stronger password: ' + m
+          : /invalid|credentials/i.test(m) ? 'That email and password don\'t match. Check them and try again.'
+          : 'Could not ' + (mode === 'signup' ? 'create the account: ' : 'sign in: ') + m;
       } finally { go.disabled = false; }
     });
     setTimeout(() => $('#a-email').focus(), 0);

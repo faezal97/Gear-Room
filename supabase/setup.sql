@@ -75,7 +75,7 @@ exception when duplicate_object then null;
 end $$;
 
 -- Your team. Replace these with real emails (lower case), one line each.
--- Each person also needs a login: Authentication > Users > Add user (tick Auto Confirm User).
+-- People then create their own login in the app (Create account) and confirm their email once.
 insert into public.members (email, role) values
   ('you@example.com', 'editor')
 on conflict (email) do nothing;
