@@ -44,6 +44,13 @@ $$;
 revoke execute on function public.is_member(text) from anon, public;
 grant execute on function public.is_member(text) to authenticated;
 
+-- Table permissions for signed-in people (newer Supabase projects grant none by default).
+-- Outsiders (anon) get nothing; the policies below then limit signed-in people to the team list.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.members to authenticated;
+revoke all on public.docs, public.members from anon;
+
 -- Row-level security: nobody outside the team list can read or change anything.
 alter table public.members enable row level security;
 alter table public.docs    enable row level security;
