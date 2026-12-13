@@ -68,6 +68,7 @@ exception when duplicate_object then null;
 end $$;
 
 -- Your team. Replace these with real emails (lower case), one line each.
+-- Each person also needs a login: Authentication > Users > Add user (tick Auto Confirm User).
 insert into public.members (email, role) values
   ('you@example.com', 'editor')
 on conflict (email) do nothing;

@@ -100,42 +100,28 @@
     dlg.id = 'dlg-auth';
     dlg.innerHTML = `<form id="f-auth">
       <h3>Sign in to Gear room</h3>
-      <p class="sub" id="a-lede">Enter your work email. We'll email you a 6-digit code.</p>
-      <label id="a-email-l">Email<input id="a-email" type="email" autocomplete="email" required placeholder="you@company.com"></label>
-      <label id="a-code-l" hidden>Code from the email<input id="a-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+      <p class="sub">Use the email and password you were given. You only need to do this once on each device.</p>
+      <label>Email<input id="a-email" type="email" autocomplete="username" required placeholder="you@company.com"></label>
+      <label>Password<input id="a-pass" type="password" autocomplete="current-password" required></label>
       <p class="msg" id="a-msg" role="status"></p>
-      <div class="dfoot"><button type="button" id="a-back" hidden>Use a different email</button><button class="pri" id="a-go">Send code</button></div>
+      <p class="sub">Forgot your password? Ask the person who runs Gear room to reset it.</p>
+      <div class="dfoot"><button class="pri" id="a-go">Sign in</button></div>
     </form>`;
     document.body.append(dlg);
     dlg.addEventListener('cancel', e => e.preventDefault());
     const $ = s => dlg.querySelector(s);
-    let stage = 'email';
-    const setStage = s => {
-      stage = s; $('#a-msg').textContent = '';
-      $('#a-email-l').hidden = s !== 'email'; $('#a-code-l').hidden = s !== 'code'; $('#a-back').hidden = s !== 'code';
-      $('#a-go').textContent = s === 'email' ? 'Send code' : 'Sign in';
-      $('#a-lede').textContent = s === 'email' ? "Enter your work email. We'll email you a 6-digit code."
-        : `We sent a code to ${$('#a-email').value.trim()}. Type it here, or open the link in the email on this device.`;
-      (s === 'email' ? $('#a-email') : $('#a-code')).focus();
-    };
-    $('#a-back').onclick = () => setStage('email');
     $('#f-auth').addEventListener('submit', async e => {
-      e.preventDefault(); const go = $('#a-go'); go.disabled = true;
+      e.preventDefault(); const go = $('#a-go'); go.disabled = true; $('#a-msg').textContent = '';
       try {
-        const email = $('#a-email').value.trim();
-        if (stage === 'email') {
-          const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
-          if (error) throw error; setStage('code');
-        } else {
-          const { error } = await sb.auth.verifyOtp({ email, token: $('#a-code').value.trim(), type: 'email' });
-          if (error) throw error;
-        }
+        const { error } = await sb.auth.signInWithPassword({ email: $('#a-email').value.trim(), password: $('#a-pass').value });
+        if (error) throw error;
       } catch (err) {
-        $('#a-msg').textContent = /rate/i.test(err.message) ? 'Too many tries. Wait a minute and try again.'
-          : /expired|invalid/i.test(err.message) ? 'That code is wrong or has expired. Check the email, or send a new code.'
+        $('#a-msg').textContent = /rate|too many/i.test(err.message) ? 'Too many tries. Wait a minute and try again.'
+          : /invalid|credentials/i.test(err.message) ? 'That email and password don\'t match. Check them and try again.'
           : 'Could not sign in: ' + err.message;
       } finally { go.disabled = false; }
     });
+    setTimeout(() => $('#a-email').focus(), 0);
     return dlg;
   }
 
@@ -179,7 +165,31 @@
     const end = document.querySelector('.navend'); if (!end || document.getElementById('signout')) return;
     const b = document.createElement('button');
     b.id = 'signout'; b.type = 'button'; b.textContent = 'Sign out'; b.title = 'Signed in as ' + email;
-    b.onclick = signOut; end.append(b);
+    b.onclick = signOut;
+    const p = document.createElement('button');
+    p.id = 'chpass'; p.type = 'button'; p.textContent = 'Password'; p.title = 'Change your password';
+    p.onclick = changePassword; end.append(p, b);
+  }
+  function changePassword() {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<form><h3>Change your password</h3>
+      <label>New password<input id="np1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Type it again<input id="np2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri">Save password</button></div></form>`;
+    document.body.append(d); d.addEventListener('close', () => d.remove());
+    d.querySelector('.x').onclick = () => d.close();
+    const f = d.querySelector('form'), msg = d.querySelector('.msg');
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const a = d.querySelector('#np1').value, b = d.querySelector('#np2').value;
+      if (a !== b) { msg.textContent = 'The two passwords are different.'; return; }
+      const { error } = await sb.auth.updateUser({ password: a });
+      if (error) { msg.textContent = 'Could not change it: ' + error.message; return; }
+      d.close(); const t = document.getElementById('toast');
+      if (t) { t.textContent = 'Password changed'; t.hidden = false; setTimeout(() => t.hidden = true, 3000); }
+    });
+    d.showModal();
   }
 
   /* ---------- downloads: share sheet on phones, normal download elsewhere ---------- */

@@ -3,7 +3,7 @@
 A shared equipment manager for a video production team: inventory, check-outs, who had what on any day, and packing lists for each shoot, with PDF, print and Excel export. It installs as an app on Windows, Mac, Android and iPhone.
 
 - **App:** plain HTML and JavaScript, hosted free on GitHub Pages.
-- **Data and sign-in:** [Supabase](https://supabase.com) (free plan). Teammates sign in with their email and a 6-digit code. Only emails on the team list can see or change anything.
+- **Data and sign-in:** [Supabase](https://supabase.com) (free plan). Teammates sign in once per device with an email and password you create for them. Only people on the team list can see or change anything.
 
 ## One-time setup
 
@@ -12,20 +12,15 @@ A shared equipment manager for a video production team: inventory, check-outs, w
 1. Create a free account at supabase.com and a **New project**. Note the database password somewhere safe; the app doesn't need it.
 2. Open **SQL Editor → New query**, paste all of [`supabase/setup.sql`](supabase/setup.sql), change `you@example.com` at the bottom to your own email (lower case), add a line for each teammate, and press **Run**.
 3. To bring over the gear from the Claude version, open another new query, paste `data/import.sql` (it's on the computer this was built on, not in the repo), and press **Run**.
-4. **Authentication → Emails**: in both the **Magic Link** and **Confirm signup** templates, add this line to the message body so the email shows the code (a person's first sign-in uses Confirm signup):
-
-   ```
-   <p>Your Gear room code: <b>{{ .Token }}</b></p>
-   ```
-
-5. **Project Settings → API** (or **Data API**): copy the **Project URL** and the **anon / publishable** key into [`config.js`](config.js). Never use the `service_role` or secret key.
+4. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up", so only accounts you create can get in.
+5. **Create each person's login:** **Authentication → Users → Add user → Create new user**. Enter their email and a starting password, tick **Auto Confirm User**, and create. Give them the password; they can change it in the app with the **Password** button.
+6. **Project Settings → API** (or **Data API**): copy the **Project URL** and the **anon / publishable** key into [`config.js`](config.js). Never use the `service_role` or secret key.
 
 ### 2. Publish the app (GitHub Pages)
 
 1. Create a repository on GitHub and push these files to it.
 2. In the repository, open **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
 3. After a minute the app is live at `https://<your-username>.github.io/<repo-name>/`.
-4. Back in Supabase, **Authentication → URL Configuration**: set **Site URL** to that address, and add it under **Redirect URLs** too.
 
 ### 3. Install it
 
@@ -35,10 +30,11 @@ A shared equipment manager for a video production team: inventory, check-outs, w
 
 ## Managing the team
 
-In Supabase, **Table Editor → members**:
+In Supabase:
 
-- **Add someone:** insert a row with their email in lower case. `role` is `editor` (can change things) or `viewer` (can only look).
-- **Remove someone:** delete their row. They lose access straight away.
+- **Add someone:** two steps. Create their login (**Authentication → Users → Add user**, tick Auto Confirm User), then add a row in **Table Editor → members** with their email in lower case. `role` is `editor` (can change things) or `viewer` (can only look).
+- **Reset a password:** **Authentication → Users**, open the person, and set a new password, or delete and re-add their login.
+- **Remove someone:** delete their row in **members**; they lose access straight away. Delete their login under **Authentication → Users** too.
 
 Every record in **docs** shows who changed it last (`updated_by`) and when.
 
@@ -57,6 +53,6 @@ Edit the files and push to GitHub. Pages republishes in about a minute, and inst
 ## Good to know
 
 - **Free-plan pause:** Supabase pauses a free project after a week with no activity. Opening the app regularly keeps it awake; if it does pause, press **Restore** in the Supabase dashboard.
-- **Email limits:** Supabase's built-in email sender only sends a few sign-in emails an hour. That's fine for a small team that stays signed in. For more, connect your own email service under **Authentication → Emails → SMTP settings**.
+- **Staying signed in:** each device stays signed in until the person taps **Sign out**, so they enter the password once per phone or computer.
 - **Public code, private data:** GitHub Pages on a free account needs a public repository. That's fine: the code holds no data and no secrets, and the `data/` folder is never committed.
 - **PDF text:** PDFs use a standard font, so names in non-Latin scripts (for example Bangla) won't show correctly in PDFs. The app itself and Excel files are fine.
