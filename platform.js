@@ -1,0 +1,249 @@
+/* Gear room: the platform layer.
+   The app asks window.platform.use('db' | 'downloads' | 'desktop') for its services.
+   Here they are backed by Supabase (shared data and sign-in) and the browser itself
+   (downloads, printing, installing). */
+(() => {
+  const cfg = window.GEAR_CONFIG || {};
+  const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  }) : null;
+
+  const COLLECTIONS = ['items', 'checkouts', 'lists'];
+  const rid = () => {
+    const a = 'abcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(20);
+    crypto.getRandomValues(b); return [...b].map(x => a[x % 36]).join('');
+  };
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const merge = (base, patch) => {
+    const out = { ...(base || {}) };
+    for (const [k, v] of Object.entries(patch)) out[k] = isObj(v) && isObj(out[k]) ? merge(out[k], v) : v;
+    return out;
+  };
+  const fail = e => {
+    const err = new Error(e?.message || 'error');
+    err.code = e?.code === '42501' || /row-level security|permission/i.test(e?.message || '') ? 'forbidden' : (e?.code || 'error');
+    return err;
+  };
+
+  /* ---------- shared database: one "docs" table, keyed by collection + id ---------- */
+  const cache = Object.fromEntries(COLLECTIONS.map(c => [c, new Map()]));
+  const subs = Object.fromEntries(COLLECTIONS.map(c => [c, new Set()]));
+  const loaded = {};
+  const emit = c => {
+    const snap = { docs: [...cache[c]].map(([id, d]) => ({ id, exists: true, data: () => d })), metadata: { fromCache: !loaded[c] } };
+    for (const s of subs[c]) s.next(snap);
+  };
+  async function loadAll(c) {
+    const m = new Map(); let from = 0;
+    for (;;) {
+      const { data, error } = await sb.from('docs').select('id,data').eq('collection', c).range(from, from + 999);
+      if (error) throw fail(error);
+      for (const r of data) m.set(r.id, r.data);
+      if (data.length < 1000) break; from += 1000;
+    }
+    cache[c] = m; loaded[c] = true; emit(c);
+  }
+  let channel = null;
+  function listen() {
+    if (channel) return;
+    channel = sb.channel('docs-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
+        const row = p.eventType === 'DELETE' ? p.old : p.new, c = row?.collection;
+        if (!cache[c]) return;
+        if (p.eventType === 'DELETE') cache[c].delete(row.id); else cache[c].set(row.id, row.data);
+        emit(c);
+      })
+      .subscribe(status => { if (status === 'SUBSCRIBED') COLLECTIONS.forEach(c => subs[c].size && loadAll(c).catch(() => {})); });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && channel) COLLECTIONS.forEach(c => subs[c].size && loadAll(c).catch(() => {}));
+  });
+
+  async function write(c, id, data) {
+    const prev = cache[c].get(id);
+    cache[c].set(id, data); emit(c);
+    const { error } = await sb.from('docs').upsert({ collection: c, id, data });
+    if (error) { prev === undefined ? cache[c].delete(id) : cache[c].set(id, prev); emit(c); throw fail(error); }
+  }
+  const db = {
+    collection(c) {
+      return {
+        async add(data) { const id = rid(); await write(c, id, data); return { id }; },
+        onSnapshot(next, error) {
+          const s = { next, error }; subs[c].add(s); listen();
+          if (loaded[c]) emit(c); else loadAll(c).catch(e => error && error(e));
+          return () => subs[c].delete(s);
+        }
+      };
+    },
+    doc(path) {
+      const [c, id] = path.split('/');
+      return {
+        set: data => write(c, id, data),
+        update: patch => write(c, id, merge(cache[c].get(id), patch)),
+        async delete() {
+          const prev = cache[c].get(id);
+          cache[c].delete(id); emit(c);
+          const { error } = await sb.from('docs').delete().eq('collection', c).eq('id', id);
+          if (error) { if (prev !== undefined) cache[c].set(id, prev); emit(c); throw fail(error); }
+        }
+      };
+    }
+  };
+
+  /* ---------- sign-in: email + 6-digit code (also accepts the emailed link) ---------- */
+  let dlg = null;
+  function authDialog() {
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog');
+    dlg.id = 'dlg-auth';
+    dlg.innerHTML = `<form id="f-auth">
+      <h3>Sign in to Gear room</h3>
+      <p class="sub" id="a-lede">Enter your work email. We'll email you a 6-digit code.</p>
+      <label id="a-email-l">Email<input id="a-email" type="email" autocomplete="email" required placeholder="you@company.com"></label>
+      <label id="a-code-l" hidden>Code from the email<input id="a-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+      <p class="msg" id="a-msg" role="status"></p>
+      <div class="dfoot"><button type="button" id="a-back" hidden>Use a different email</button><button class="pri" id="a-go">Send code</button></div>
+    </form>`;
+    document.body.append(dlg);
+    dlg.addEventListener('cancel', e => e.preventDefault());
+    const $ = s => dlg.querySelector(s);
+    let stage = 'email';
+    const setStage = s => {
+      stage = s; $('#a-msg').textContent = '';
+      $('#a-email-l').hidden = s !== 'email'; $('#a-code-l').hidden = s !== 'code'; $('#a-back').hidden = s !== 'code';
+      $('#a-go').textContent = s === 'email' ? 'Send code' : 'Sign in';
+      $('#a-lede').textContent = s === 'email' ? "Enter your work email. We'll email you a 6-digit code."
+        : `We sent a code to ${$('#a-email').value.trim()}. Type it here, or open the link in the email on this device.`;
+      (s === 'email' ? $('#a-email') : $('#a-code')).focus();
+    };
+    $('#a-back').onclick = () => setStage('email');
+    $('#f-auth').addEventListener('submit', async e => {
+      e.preventDefault(); const go = $('#a-go'); go.disabled = true;
+      try {
+        const email = $('#a-email').value.trim();
+        if (stage === 'email') {
+          const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+          if (error) throw error; setStage('code');
+        } else {
+          const { error } = await sb.auth.verifyOtp({ email, token: $('#a-code').value.trim(), type: 'email' });
+          if (error) throw error;
+        }
+      } catch (err) {
+        $('#a-msg').textContent = /rate/i.test(err.message) ? 'Too many tries. Wait a minute and try again.'
+          : /expired|invalid/i.test(err.message) ? 'That code is wrong or has expired. Check the email, or send a new code.'
+          : 'Could not sign in: ' + err.message;
+      } finally { go.disabled = false; }
+    });
+    return dlg;
+  }
+
+  let member = null;
+  const domReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());
+  async function checkMember(user) {
+    // Row-level security only ever returns the signed-in person's own row.
+    const { data, error } = await sb.from('members').select('email,role').limit(1).maybeSingle();
+    if (error) throw fail(error);
+    return data;
+  }
+  function blocked(email) {
+    const d = authDialog();
+    d.querySelector('#f-auth').innerHTML = `<h3>Not on the team list yet</h3>
+      <p>You're signed in as <b>${email.replace(/</g, '&lt;')}</b>, but this email hasn't been added to Gear room.</p>
+      <p class="sub">Ask the person who runs Gear room to add it, then reopen the app.</p>
+      <div class="dfoot"><button type="button" class="pri" id="a-out">Sign out</button></div>`;
+    d.querySelector('#a-out').onclick = signOut;
+    if (!d.open) d.showModal();
+  }
+  async function signOut() { await sb.auth.signOut(); location.reload(); }
+
+  const ready = new Promise(resolve => {
+    if (!sb) return resolve(null);
+    let done = false, chain = Promise.resolve();
+    const handle = session => { chain = chain.then(() => check(session)); };
+    const check = async session => {
+      await domReady;
+      if (done) return;
+      if (!session) { const d = authDialog(); if (!d.open) d.showModal(); return; }
+      try { member = await checkMember(session.user); } catch { member = null; }
+      if (!member) return blocked(session.user.email || '');
+      done = true; if (dlg?.open) dlg.close();
+      addSignOut(session.user.email); resolve(db);
+    };
+    sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => handle(session), 0); });
+    sb.auth.getSession().then(({ data }) => handle(data.session));
+  });
+
+  function addSignOut(email) {
+    const end = document.querySelector('.navend'); if (!end || document.getElementById('signout')) return;
+    const b = document.createElement('button');
+    b.id = 'signout'; b.type = 'button'; b.textContent = 'Sign out'; b.title = 'Signed in as ' + email;
+    b.onclick = signOut; end.append(b);
+  }
+
+  /* ---------- downloads: share sheet on phones, normal download elsewhere ---------- */
+  const downloads = {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data]);
+      const touch = matchMedia('(pointer:coarse)').matches;
+      if (touch && navigator.canShare) {
+        const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: filename }); return { status: 'delivered' }; }
+          catch (e) { if (e.name === 'AbortError') { const x = new Error('cancelled'); x.code = 'declined'; throw x; } }
+        }
+      }
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return { status: 'saved' };
+    }
+  };
+
+  /* ---------- printing: the browser's own print dialog ---------- */
+  const desktop = { window: { print: () => new Promise(r => { window.print(); setTimeout(r, 300); }) } };
+
+  window.platform = {
+    configured,
+    async use(name) {
+      if (name === 'db') return ready;
+      if (name === 'downloads') return downloads;
+      if (name === 'desktop') return desktop;
+      return null;
+    }
+  };
+
+  /* ---------- install button ---------- */
+  let promptEvt = null;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); promptEvt = e;
+    const b = document.getElementById('install'); if (!b) return;
+    b.textContent = 'Install app'; b.hidden = false;
+    b.onclick = async () => { promptEvt.prompt(); const r = await promptEvt.userChoice; if (r.outcome === 'accepted') b.hidden = true; promptEvt = null; };
+  });
+  window.addEventListener('appinstalled', () => { const b = document.getElementById('install'); if (b) b.hidden = true; });
+  document.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('install');
+    if (b && ios && !standalone) {
+      b.textContent = 'Install app'; b.hidden = false;
+      b.onclick = () => {
+        const d = document.createElement('dialog');
+        d.innerHTML = `<form method="dialog"><h3>Install on iPhone or iPad</h3>
+          <p>1. Open this page in <b>Safari</b>.<br>2. Tap the <b>Share</b> button.<br>3. Choose <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+          <div class="dfoot"><button class="pri">Got it</button></div></form>`;
+        document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
+      };
+    }
+    if (!configured) {
+      const n = document.getElementById('note');
+      if (n) { n.textContent = 'Gear room is not connected to a database yet. Fill in config.js (see README).'; n.hidden = false; }
+    }
+  });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();

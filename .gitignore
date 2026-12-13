@@ -1,0 +1,3 @@
+# Team data exports stay on this computer: never commit them to a public repo.
+data/
+.claude/
