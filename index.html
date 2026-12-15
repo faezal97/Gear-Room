@@ -133,7 +133,7 @@ nav{align-items:center}
 #theme::before{content:"◐";margin-right:6px}
 #dlg-item .g2{align-items:start}
 header{position:relative}
-@media(max-width:600px){#theme{position:absolute;top:14px;right:16px;min-height:36px;padding:0 12px}}
+
 /* ---------- liquid glass ---------- */
 :root{
  --glass:light-dark(rgb(255 255 255/.52),rgb(34 36 41/.52));
@@ -208,6 +208,36 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
 @media(prefers-reduced-transparency:reduce){:root{--glass:var(--bg);--glass-hi:var(--bg)}body::before{display:none}}
 @media(max-width:600px){header{border-radius:22px;margin:8px}nav{width:auto}#invwrap,#v-log table{padding:4px 12px}.selbar{border-radius:20px}}
 @media print{body::before{display:none}}
+/* ---------- account corner ---------- */
+header{z-index:20}
+@media(min-width:601px){.stats{padding-top:58px}}
+.corner{position:absolute;top:clamp(12px,1.6vw,20px);right:clamp(12px,1.8vw,22px);display:flex;gap:8px;align-items:center;z-index:2}
+.corner #theme{min-height:38px}
+.acct{position:relative}
+.acct-btn{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px 4px 4px;border:1px solid light-dark(rgb(43 26 14/.22),rgb(251 238 227/.26));
+ background:light-dark(rgb(255 255 255/.42),rgb(255 255 255/.08));color:var(--on-head);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+ box-shadow:inset 0 1px 0 var(--glass-shine),0 6px 18px -10px var(--glass-shadow)}
+.acct-btn:hover{background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16))}
+.acct-btn .nm{max-width:16ch;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.acct-btn .chev{opacity:.7;font-size:12px}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:15px;
+ color:#fff;background:linear-gradient(160deg,#ffb47a,#ff7d2a);box-shadow:inset 0 1px 1px rgb(255 255 255/.6),0 0 0 2px light-dark(rgb(255 255 255/.8),rgb(255 255 255/.25))}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.lg{width:56px;height:56px;font-size:22px}
+.acct-menu{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 24px));padding:10px;border-radius:22px;z-index:30;
+ background:light-dark(rgb(252 250 248/.96),rgb(38 40 45/.96));color:var(--ink);
+ border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-shine),0 18px 48px -12px var(--glass-shadow)}
+.acct-card{display:flex;gap:12px;align-items:center;padding:8px 8px 14px;border-bottom:1px solid var(--glass-line);margin-bottom:6px}
+.acct-card b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-card .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-menu [role=menuitem]{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;box-shadow:none;border-radius:14px;padding:0 12px;min-height:46px;font-weight:600}
+.acct-menu [role=menuitem]:hover,.acct-menu [role=menuitem]:focus-visible{background:var(--glass)}
+.acct-menu [role=menuitem] svg{flex:none;opacity:.75}
+.acct-menu .danger{color:var(--rec-ink)}
+.ph-prev{display:flex;gap:14px;align-items:center}
+@media(max-width:600px){.acct-btn{padding:3px}.acct-btn .nm,.acct-btn .chev{display:none}.av{width:34px;height:34px}
+ .corner #theme{min-height:36px;width:36px;padding:0;font-size:0}.corner #theme::before{font-size:17px;margin:0}
+ h1{padding-right:84px}}
 #printarea{display:none}
 @media print{
  body>*:not(#printarea){display:none!important}
@@ -225,6 +255,7 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
 </head>
 <body>
 <header class="band">
+ <div class="corner" id="corner"><button id="theme" type="button">Auto</button></div>
  <div class="wrap">
   <div class="top">
    <div><h1><span class="dot"></span>Equiption</h1><p class="lede">Track and store production equipment hassle free.</p></div>
@@ -235,7 +266,7 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
     <div class="stat"><b id="s-lists">–</b><span>shoot lists</span></div>
    </div>
   </div>
-  <nav aria-label="Sections"><a href="#inventory">Inventory</a><a href="#out">Out now<span id="t-out"></span></a><a href="#lists">Shoot lists</a><a href="#log">Log</a><span class="navend"><button id="theme" type="button">Auto</button><button id="install" hidden>Install as app</button></span></nav>
+  <nav aria-label="Sections"><a href="#inventory">Inventory</a><a href="#out">Out now<span id="t-out"></span></a><a href="#lists">Shoot lists</a><a href="#log">Log</a><span class="navend"><button id="install" hidden>Install as app</button></span></nav>
  </div>
 </header>
 <p id="note" class="band note" hidden></p>
@@ -432,7 +463,7 @@ function rStats(){
 function rData(){
  const cs=allCats();setList($('#cats'),[...new Set([...CATS,...cs])]);
  const cos=[...S.cos.values()].sort((a,b)=>(b.outAt||0)-(a.outAt||0));
- setList($('#people'),[...new Set(cos.map(c=>c.person).filter(Boolean))]);
+ setList($('#people'),[...new Set([...(window.platform?.me?.().team||[]),...cos.map(c=>c.person)].filter(Boolean))]);
  setList($('#shoots'),[...new Set([...cos.map(c=>c.shoot),...[...S.lists.values()].map(l=>l.name)].filter(Boolean))].slice(0,60));
 }
 function rInv(){
@@ -547,7 +578,7 @@ $('#f-bulk').addEventListener('submit',async e=>{e.preventDefault();
 
 function openCo(ids,shoot,due){
  S.coItems=[...new Set(ids)].filter(i=>S.items.has(i)&&S.items.get(i).condition!=='retired');
- $('#co-person').value=lsGet('gr-person')||'';$('#co-shoot').value=shoot||'';$('#co-out').value=toInput(Date.now());
+ $('#co-person').value=window.platform?.me?.().name||lsGet('gr-person')||'';$('#co-shoot').value=shoot||'';$('#co-out').value=toInput(Date.now());
  const dd=parseDay(due);$('#co-due').value=dd?toInput(new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()+1,10).getTime()):'';
  $('#co-notes').value='';$('#co-msg').textContent='';rCo();$('#dlg-co').showModal()}
 function rCo(){const H=holders();

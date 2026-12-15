@@ -39,6 +39,8 @@ In Supabase:
 
 Every record in **docs** shows who changed it last (`updated_by`) and when.
 
+Each person sets their own **photo** and **username** from the account button in the top-right corner. They're stored in the **profiles** table (run [`supabase/profiles.sql`](supabase/profiles.sql) once if your project was set up before this existed). The username is filled in automatically as "Taken by" when someone checks gear out.
+
 ## Making changes
 
 Edit the files and push to GitHub. Pages republishes in about a minute, and installed copies pick up the new version the next time they're opened.

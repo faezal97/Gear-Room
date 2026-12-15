@@ -190,20 +190,134 @@
       try { member = await checkMember(session.user); } catch { member = null; }
       if (!member) return blocked(session.user.email || '');
       done = true; if (dlg?.open) dlg.close();
-      addSignOut(session.user.email); resolve(db);
+      addAccount(session.user.email); resolve(db);
     };
     sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => handle(session), 0); });
     sb.auth.getSession().then(({ data }) => handle(data.session));
   });
 
-  function addSignOut(email) {
-    const end = document.querySelector('.navend'); if (!end || document.getElementById('signout')) return;
-    const b = document.createElement('button');
-    b.id = 'signout'; b.type = 'button'; b.textContent = 'Sign out'; b.title = 'Signed in as ' + email;
-    b.onclick = signOut;
-    const p = document.createElement('button');
-    p.id = 'chpass'; p.type = 'button'; p.textContent = 'Password'; p.title = 'Change your password';
-    p.onclick = changePassword; end.append(p, b);
+  /* ---------- account: photo, username, password, sign out ---------- */
+  const ICON = {
+    photo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
+    user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    key: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
+    out: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>'
+  };
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const me = { email: '', username: '', photo: '', team: [], missing: false };
+  const shownName = () => me.username || me.email.split('@')[0];
+  const initials = () => (shownName().match(/[\p{L}\p{N}]+/gu) || ['?']).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  const avatar = (cls = '') => `<span class="av ${cls}">${me.photo ? `<img src="${esc(me.photo)}" alt="">` : esc(initials())}</span>`;
+  function note(t) {
+    const el = document.getElementById('toast'); if (!el) return;
+    el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, 3500);
+  }
+  async function loadProfile() {
+    const { data, error } = await sb.from('profiles').select('username,photo').eq('email', me.email).maybeSingle();
+    if (error) { me.missing = /profiles|schema cache|does not exist/i.test(error.message); return; }
+    me.username = data?.username || ''; me.photo = data?.photo || '';
+    const t = await sb.from('profiles').select('username');
+    me.team = (t.data || []).map(r => r.username).filter(Boolean);
+  }
+  async function saveProfile(patch) {
+    if (me.missing) throw new Error('Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.');
+    const row = { email: me.email, username: me.username || null, photo: me.photo || null, ...patch };
+    const { error } = await sb.from('profiles').upsert(row);
+    if (error) throw new Error(/schema cache|does not exist/i.test(error.message) ? 'Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.' : error.message);
+    Object.assign(me, { username: row.username || '', photo: row.photo || '' });
+    paintAccount();
+  }
+  function paintAccount() {
+    const b = document.getElementById('acct-btn'); if (!b) return;
+    b.innerHTML = `${avatar()}<span class="nm">${esc(shownName())}</span><span class="chev" aria-hidden="true">▾</span>`;
+    b.setAttribute('aria-label', 'Account: ' + shownName());
+    const card = document.querySelector('#acct-menu .acct-card');
+    if (card) card.innerHTML = `${avatar('lg')}<span style="min-width:0"><b>${esc(shownName())}</b><span class="sub">${esc(me.email)}</span></span>`;
+  }
+  function addAccount(email) {
+    const corner = document.getElementById('corner'); if (!corner || document.getElementById('acct-btn')) return;
+    me.email = (email || '').toLowerCase();
+    const wrap = document.createElement('div'); wrap.className = 'acct';
+    wrap.innerHTML = `<button type="button" class="acct-btn" id="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu"></button>
+      <div class="acct-menu" id="acct-menu" role="menu" hidden>
+        <div class="acct-card"></div>
+        <button type="button" role="menuitem" data-a="photo">${ICON.photo}Change photo</button>
+        <button type="button" role="menuitem" data-a="name">${ICON.user}Change username</button>
+        <button type="button" role="menuitem" data-a="pass">${ICON.key}Change password</button>
+        <button type="button" role="menuitem" data-a="out" class="danger">${ICON.out}Sign out</button>
+      </div>`;
+    corner.append(wrap);
+    const btn = wrap.querySelector('#acct-btn'), menu = wrap.querySelector('#acct-menu');
+    const items = () => [...menu.querySelectorAll('[role=menuitem]')];
+    const open = v => { menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); if (v) items()[0].focus(); };
+    btn.onclick = () => open(menu.hidden);
+    document.addEventListener('click', e => { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
+    wrap.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !menu.hidden) {
+        e.preventDefault(); const l = items(), i = l.indexOf(document.activeElement);
+        l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
+      }
+    });
+    menu.addEventListener('click', e => {
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; open(false);
+      if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else if (a === 'pass') changePassword(); else signOut();
+    });
+    paintAccount();
+    loadProfile().then(paintAccount).catch(() => {});
+  }
+  function dialogFor(html) {
+    const d = document.createElement('dialog'); d.innerHTML = html;
+    document.body.append(d); d.addEventListener('close', () => d.remove());
+    d.querySelectorAll('.x').forEach(x => x.onclick = () => d.close());
+    d.showModal(); return d;
+  }
+  function changeName() {
+    const d = dialogFor(`<form><h3>Change your username</h3>
+      <p class="sub">This is the name your team sees. Your sign-in email stays ${esc(me.email)}.</p>
+      <label>Username<input id="un" maxlength="40" required autocomplete="nickname" value="${esc(me.username || shownName())}"></label>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri">Save</button></div></form>`);
+    const inp = d.querySelector('#un'); inp.select();
+    d.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      try { await saveProfile({ username: v }); d.close(); note('Username saved'); }
+      catch (err) { d.querySelector('.msg').textContent = err.message; }
+    });
+  }
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const n = 192, c = document.createElement('canvas'); c.width = c.height = n;
+        const s = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - s) / 2, y = (img.naturalHeight - s) / 2;
+        c.getContext('2d').drawImage(img, x, y, s, s, 0, 0, n, n); URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('That file is not a picture this browser can open.')); };
+      img.src = url;
+    });
+  }
+  function changePhoto() {
+    let pick = null;
+    const d = dialogFor(`<form><h3>Change your photo</h3>
+      <div class="ph-prev"><span id="ph-av">${avatar('lg')}</span><span class="sub">Pick a picture from your phone or computer. It's cropped to a square.</span></div>
+      <input id="ph-file" type="file" accept="image/*">
+      <p class="msg" role="status"></p>
+      <div class="dfoot">${me.photo ? '<button type="button" class="left ghost" id="ph-rm">Remove photo</button>' : ''}<button type="button" class="x">Cancel</button><button class="pri">Save photo</button></div></form>`);
+    const msg = d.querySelector('.msg');
+    d.querySelector('#ph-file').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return; msg.textContent = '';
+      try { pick = await shrink(f); d.querySelector('#ph-av').innerHTML = `<span class="av lg"><img src="${pick}" alt=""></span>`; }
+      catch (err) { msg.textContent = err.message; }
+    });
+    d.querySelector('#ph-rm')?.addEventListener('click', async () => {
+      try { await saveProfile({ photo: null }); d.close(); note('Photo removed'); } catch (err) { msg.textContent = err.message; }
+    });
+    d.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); if (!pick) { msg.textContent = 'Choose a picture first.'; return; }
+      try { await saveProfile({ photo: pick }); d.close(); note('Photo saved'); } catch (err) { msg.textContent = err.message; }
+    });
   }
   function changePassword() {
     const d = document.createElement('dialog');
@@ -251,6 +365,7 @@
 
   window.platform = {
     configured,
+    me: () => ({ name: me.email ? shownName() : '', email: me.email, team: [...new Set([...me.team, me.email ? shownName() : ''].filter(Boolean))] }),
     async use(name) {
       if (name === 'db') return ready;
       if (name === 'downloads') return downloads;
