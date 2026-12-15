@@ -1,4 +1,4 @@
-# Gear room
+# Equiption
 
 A shared equipment manager for a video production team: inventory, check-outs, who had what on any day, and packing lists for each shoot, with PDF, print and Excel export. It installs as an app on Windows, Mac, Android and iPhone.
 

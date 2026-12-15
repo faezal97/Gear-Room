@@ -1,4 +1,4 @@
-/* Gear room: the platform layer.
+/* Equiption: the platform layer.
    The app asks window.platform.use('db' | 'downloads' | 'desktop') for its services.
    Here they are backed by Supabase (shared data and sign-in) and the browser itself
    (downloads, printing, installing). */
@@ -99,13 +99,13 @@
     dlg = document.createElement('dialog');
     dlg.id = 'dlg-auth';
     dlg.innerHTML = `<form id="f-auth">
-      <h3 id="a-title">Sign in to Gear room</h3>
+      <h3 id="a-title">Sign in to Equiption</h3>
       <p class="sub" id="a-lede">You only need to sign in once on each device.</p>
       <label>Email<input id="a-email" type="email" autocomplete="username" required placeholder="you@company.com"></label>
       <label>Password<input id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
       <label id="a-pass2-l" hidden>Type the password again<input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></label>
       <p class="msg" id="a-msg" role="status"></p>
-      <p class="sub" id="a-forgot">Forgot your password? Ask the person who runs Gear room to reset it.</p>
+      <p class="sub" id="a-forgot">Forgot your password? Ask the person who runs Equiption to reset it.</p>
       <div class="dfoot"><button type="button" id="a-switch">Create account</button><button class="pri" id="a-go">Sign in</button></div>
     </form>`;
     document.body.append(dlg);
@@ -115,7 +115,7 @@
     const setMode = m => {
       mode = m; const up = m === 'signup';
       $('#a-msg').textContent = '';
-      $('#a-title').textContent = up ? 'Create your Gear room account' : 'Sign in to Gear room';
+      $('#a-title').textContent = up ? 'Create your Equiption account' : 'Sign in to Equiption';
       $('#a-lede').textContent = up ? 'Use your work email and choose a password (at least 8 characters). You\'ll get one email to confirm it\'s you.'
         : 'You only need to sign in once on each device.';
       $('#a-pass2-l').hidden = !up; $('#a-pass2').required = up; $('#a-forgot').hidden = up;
@@ -150,7 +150,7 @@
         $('#a-msg').textContent = /rate|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
           : /not confirmed/i.test(m) ? 'Confirm your email first: click the link we sent you, then sign in.'
           : /already registered|already exists/i.test(m) ? 'There is already an account with this email. Sign in instead.'
-          : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Gear room to create yours.'
+          : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Equiption to create yours.'
           : /password/i.test(m) && mode === 'signup' ? 'Choose a longer or stronger password: ' + m
           : /invalid|credentials/i.test(m) ? 'That email and password don\'t match. Check them and try again.'
           : 'Could not ' + (mode === 'signup' ? 'create the account: ' : 'sign in: ') + m;
@@ -171,8 +171,8 @@
   function blocked(email) {
     const d = authDialog();
     d.querySelector('#f-auth').innerHTML = `<h3>Not on the team list yet</h3>
-      <p>You're signed in as <b>${email.replace(/</g, '&lt;')}</b>, but this email hasn't been added to Gear room.</p>
-      <p class="sub">Ask the person who runs Gear room to add it, then reopen the app.</p>
+      <p>You're signed in as <b>${email.replace(/</g, '&lt;')}</b>, but this email hasn't been added to Equiption.</p>
+      <p class="sub">Ask the person who runs Equiption to add it, then reopen the app.</p>
       <div class="dfoot"><button type="button" class="pri" id="a-out">Sign out</button></div>`;
     d.querySelector('#a-out').onclick = signOut;
     if (!d.open) d.showModal();
@@ -284,7 +284,7 @@
     }
     if (!configured) {
       const n = document.getElementById('note');
-      if (n) { n.textContent = 'Gear room is not connected to a database yet. Fill in config.js (see README).'; n.hidden = false; }
+      if (n) { n.textContent = 'Equiption is not connected to a database yet. Fill in config.js (see README).'; n.hidden = false; }
     }
   });
 

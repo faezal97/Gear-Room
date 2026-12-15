@@ -1,12 +1,12 @@
 {
-  "name": "Gear room",
-  "short_name": "Gear room",
+  "name": "Equiption",
+  "short_name": "Equiption",
   "description": "Inventory, check-outs and shoot packing lists for the video team.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#f6b88c",
+  "theme_color": "#ff9a4d",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

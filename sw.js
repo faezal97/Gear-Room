@@ -1,6 +1,6 @@
 /* Keeps the app shell available offline and picks up new versions automatically.
    Same-origin files: network first, cached copy if offline. Data never goes through here. */
-const CACHE = 'gear-room-v1';
+const CACHE = 'equiption-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'platform.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

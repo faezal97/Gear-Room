@@ -1,8 +1,8 @@
--- Gear room database setup.
+-- Equiption database setup.
 -- Run once in Supabase: SQL Editor > New query > paste all of this > Run.
 -- Then add your team's emails at the bottom (or later in Table Editor > members).
 
--- Who may use Gear room. role: 'editor' can change things, 'viewer' can only look.
+-- Who may use Equiption. role: 'editor' can change things, 'viewer' can only look.
 create table if not exists public.members (
   email    text primary key check (email = lower(email)),
   role     text not null default 'editor' check (role in ('editor', 'viewer')),

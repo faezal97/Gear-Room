@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gear room</title>
+<title>Equiption</title>
 <meta name="description" content="A shared equipment manager for a video production team: inventory, check-outs, who had what on any day, and packing lists for every shoot with PDF, print and Excel export.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f6b88c">
+<meta name="theme-color" content="#ff9a4d">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gear room">
+<meta name="apple-mobile-web-app-title" content="Equiption">
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="platform.js"></script>
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#16171a);--panel:light-dark(#f1f2f4,#222428);--ink:light-dark(#1f2226,#eceef1);--mute:light-dark(#5d626a,#a3a8b0);--line:light-dark(#dcdfe3,#33363b);--head:light-dark(#f6b88c,#d98f5e);--on-head:#2b1a0e;--on-head-mute:#4a2e18;--pri:light-dark(#f7b98b,#f2ad7e);--on-pri:#33200f;--rec:light-dark(#4f545c,#b9bec6);--on-rec:light-dark(#fff,#16171a);--rec-ink:light-dark(#b0521a,#f7b98b);--warn:light-dark(#9a5b00,#f0b04a);--ok:light-dark(#1f6f4a,#6fd3a0)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16171a);--panel:light-dark(#f1f2f4,#222428);--ink:light-dark(#1f2226,#eceef1);--mute:light-dark(#5d626a,#a3a8b0);--line:light-dark(#dcdfe3,#33363b);--head:light-dark(#ff9a4d,#e0752b);--on-head:#2b1a0e;--on-head-mute:#4a2e18;--pri:light-dark(#ff9a4d,#ff8f3f);--on-pri:#33200f;--rec:light-dark(#4f545c,#b9bec6);--on-rec:light-dark(#fff,#16171a);--rec-ink:light-dark(#b0521a,#ff9a4d);--warn:light-dark(#9a5b00,#f0b04a);--ok:light-dark(#1f6f4a,#6fd3a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -142,9 +142,9 @@ header{position:relative}
  --glass-line:light-dark(rgb(31 34 38/.10),rgb(255 255 255/.09));
  --glass-shine:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.16));
  --glass-shadow:light-dark(rgb(40 30 20/.10),rgb(0 0 0/.40));
- --blob-a:light-dark(rgb(247 185 139/.70),rgb(217 143 94/.34));
+ --blob-a:light-dark(rgb(255 154 77/.70),rgb(224 117 43/.34));
  --blob-b:light-dark(rgb(150 160 176/.50),rgb(110 120 136/.30));
- --blob-c:light-dark(rgb(250 205 170/.60),rgb(180 110 70/.26));
+ --blob-c:light-dark(rgb(255 190 130/.60),rgb(180 110 70/.26));
  --canvas:light-dark(#f3f0ec,#101114);
  --on-head:light-dark(#2b1a0e,#fbeee3);--on-head-mute:light-dark(#4a2e18,#e4c9b4);
  --line:var(--glass-line);
@@ -163,9 +163,9 @@ body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:n
  background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
  border:1px solid var(--glass-edge);
  box-shadow:inset 0 1px 0 var(--glass-shine),inset 0 -1px 0 var(--glass-line),0 10px 34px -12px var(--glass-shadow)}
-header{background:linear-gradient(135deg,light-dark(rgb(247 185 139/.62),rgb(217 143 94/.40)),light-dark(rgb(255 236 220/.38),rgb(70 50 38/.35)));
+header{background:linear-gradient(135deg,light-dark(rgb(255 154 77/.62),rgb(224 117 43/.40)),light-dark(rgb(255 222 196/.38),rgb(70 50 38/.35)));
  margin:clamp(8px,1.4vw,16px);border-radius:28px;padding-bottom:12px}
-.dot{background:var(--on-head);box-shadow:0 0 0 6px light-dark(rgb(43 26 14/.12),rgb(251 238 227/.16)),0 0 18px light-dark(rgb(255 255 255/.8),rgb(247 185 139/.5))}
+.dot{background:radial-gradient(circle at 35% 30%,#ff9a8f,#ff2b1f 55%,#c20f08);box-shadow:inset 0 1px 1px rgb(255 255 255/.6),0 0 0 5px rgb(255 43 31/.16),0 0 18px 2px rgb(255 43 31/.65)}
 .stat.hot b,nav a span{color:var(--on-head)}
 nav{gap:6px;padding:4px;border-radius:99px;width:max-content;max-width:100%;background:light-dark(rgb(255 255 255/.28),rgb(0 0 0/.18));box-shadow:inset 0 1px 2px var(--glass-line)}
 nav a{border-radius:99px;padding:9px 18px}
@@ -184,18 +184,18 @@ tbody tr:hover{background:light-dark(rgb(255 255 255/.35),rgb(255 255 255/.04))}
 button{border-radius:99px;border:1px solid var(--edge);background:var(--glass);box-shadow:inset 0 1px 0 var(--glass-shine),0 2px 8px -4px var(--glass-shadow);transition:background .15s,transform .1s}
 button:hover{background:var(--glass-hi)}
 button:active{transform:scale(.97)}
-button.pri{background:linear-gradient(180deg,light-dark(#fbcaa5,#f5b88c),light-dark(#f3a670,#e9965f));border-color:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.25));color:var(--on-pri);box-shadow:inset 0 1px 0 rgb(255 255 255/.65),0 6px 18px -8px rgb(214 120 60/.7)}
+button.pri{background:linear-gradient(180deg,light-dark(#ffb47a,#ffa15c),light-dark(#ff8a35,#f27a26));border-color:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.25));color:var(--on-pri);box-shadow:inset 0 1px 0 rgb(255 255 255/.65),0 6px 18px -8px rgb(230 100 20/.7)}
 button.rec{background:linear-gradient(180deg,light-dark(#6a7079,#c8cdd4),light-dark(#474c54,#a9afb8));border-color:rgb(255 255 255/.25);color:var(--on-rec);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 6px 18px -8px rgb(30 34 40/.6)}
 button.ghost{background:transparent;box-shadow:none;border-color:transparent}
 button.ghost:hover{background:var(--glass)}
 input,select,textarea{border-radius:14px;border:1px solid var(--edge);background:light-dark(rgb(255 255 255/.6),rgb(20 22 26/.5));box-shadow:inset 0 1px 3px var(--glass-line)}
 input:focus,select:focus,textarea:focus{background:var(--glass-hi)}
 .ll button.open,.ll button.ldel{border-radius:18px;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
-.ll button[aria-pressed=true]{background:linear-gradient(180deg,light-dark(#fbcaa5,#f5b88c),light-dark(#f3a670,#e9965f));color:var(--on-pri)}
-.selbar{background:linear-gradient(135deg,light-dark(rgb(247 185 139/.7),rgb(217 143 94/.5)),light-dark(rgb(255 236 220/.5),rgb(70 50 38/.5)));border-radius:99px;padding:8px 10px 8px 20px;top:10px}
+.ll button[aria-pressed=true]{background:linear-gradient(180deg,light-dark(#ffb47a,#ffa15c),light-dark(#ff8a35,#f27a26));color:var(--on-pri)}
+.selbar{background:linear-gradient(135deg,light-dark(rgb(255 154 77/.7),rgb(224 117 43/.5)),light-dark(rgb(255 222 196/.5),rgb(70 50 38/.5)));border-radius:99px;padding:8px 10px 8px 20px;top:10px}
 .selbar button:not(.rec){border-color:light-dark(rgb(43 26 14/.25),rgb(251 238 227/.3));background:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
 .pbar{background:var(--glass);box-shadow:inset 0 1px 3px var(--glass-line)}
-.pbar i{background:linear-gradient(90deg,#f5b88c,#f09a62);box-shadow:0 0 12px rgb(240 154 98/.6)}
+.pbar i{background:linear-gradient(90deg,#ffa15c,#ff7d2a);box-shadow:0 0 12px rgb(255 125 42/.6)}
 .badge{backdrop-filter:blur(6px)}
 .empty pre{background:var(--glass-hi);border-radius:14px}
 dialog{background:var(--glass-hi);border-radius:26px;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
@@ -227,7 +227,7 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
 <header class="band">
  <div class="wrap">
   <div class="top">
-   <div><h1><span class="dot"></span>Gear room</h1><p class="lede">Every camera, lens, light and cable: who has it, since when, and what goes on the next shoot.</p></div>
+   <div><h1><span class="dot"></span>Equiption</h1><p class="lede">Every camera, lens, light and cable: who has it, since when, and what goes on the next shoot.</p></div>
    <div class="stats">
     <div class="stat"><b id="s-items">–</b><span>items</span></div>
     <div class="stat"><b id="s-out">–</b><span>out now</span></div>
@@ -256,7 +256,7 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
   <button id="sel-clr" class="ghost">Clear</button>
  </div>
  <div id="empty" class="empty" hidden>
-  <h2>Start your gear room</h2>
+  <h2>Set up Equiption</h2>
   <p>Add each camera body, lens, light, mic and cable kit once. Then check gear out to people, see who has what, and build a packing list for every shoot.</p>
   <p class="sub">Have a spreadsheet already? Paste it with Bulk add, one item per line:</p>
   <pre>Sony FX6 body, Camera, CAM-01, 4012345
@@ -403,7 +403,7 @@ function toast(msg,undo){const el=$('#toast');el.replaceChildren();const s=docum
 async function save(fn){
  if(!db){toast('Not connected to the shared database yet.');return false}
  try{await fn();return true}catch(e){
-  const c=e?.code;toast(c==='forbidden'?'You have view-only access. Ask the person who runs Gear room to make you an editor.':c==='quota_exceeded'?'The database is full: '+(e.message||''):'Could not save ('+(c||e?.message||'error')+'). Try again.');return false}}
+  const c=e?.code;toast(c==='forbidden'?'You have view-only access. Ask the person who runs Equiption to make you an editor.':c==='quota_exceeded'?'The database is full: '+(e.message||''):'Could not save ('+(c||e?.message||'error')+'). Try again.');return false}}
 
 function holders(){const m=new Map();for(const [cid,c] of S.cos){const r=c.returned||{};for(const i of c.itemIds||[])if(!r[i])m.set(i,{cid,c})}return m}
 const isActive=c=>(c.itemIds||[]).some(i=>!(c.returned||{})[i]);
@@ -679,7 +679,7 @@ async function shootPdf(l){
  const cw=(W-2*M-12)/2;
  [['Packed by',0,0],['Date',1,0],['Checked out to',0,1],['Returned and checked by',1,1]].forEach(([t,cx,cy])=>{const x=M+cx*(cw+12),yy=y+cy*15;d.line(x,yy,x+cw,yy);d.text(t,x,yy+4.5)});
  const n=d.getNumberOfPages();
- for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);mute();d.text(`Gear room  |  ${l.name||'Shoot list'}`,M,290);d.text(`Page ${p} of ${n}`,W-M,290,{align:'right'})}
+ for(let p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);mute();d.text(`Equiption  |  ${l.name||'Shoot list'}`,M,290);d.text(`Page ${p} of ${n}`,W-M,290,{align:'right'})}
  return d.output('blob')}
 
 const dt=ms=>ms?new Date(ms):'';
@@ -694,7 +694,7 @@ async function workbook(sheets){await need('xlsx');const X=window.XLSX,wb=X.util
  for(const [n,rows,w] of sheets){const ws=X.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'yyyy-mm-dd hh:mm'});ws['!cols']=w.map(c=>({wch:c}));X.utils.book_append_sheet(wb,ws,n)}
  return new Blob([X.write(wb,{bookType:'xlsx',type:'array'})])}
 const W_INV=[10,30,14,16,5,16,16,8,18,20,17,17,30],W_LOG=[17,17,18,22,10,32,17,30];
-$('#xl-all').onclick=e=>offer(e.currentTarget,`gear-room-${today()}.xlsx`,()=>workbook([['Inventory',invRows(),W_INV],['Out now',logRows([...S.cos].filter(([,c])=>isActive(c))),W_LOG],['Log',logRows([...S.cos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))),W_LOG],['Shoot lists',listRows(),[26,12,20,14,10,32,16,8]]]));
+$('#xl-all').onclick=e=>offer(e.currentTarget,`equiption-${today()}.xlsx`,()=>workbook([['Inventory',invRows(),W_INV],['Out now',logRows([...S.cos].filter(([,c])=>isActive(c))),W_LOG],['Log',logRows([...S.cos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))),W_LOG],['Shoot lists',listRows(),[26,12,20,14,10,32,16,8]]]));
 $('#xl-log').onclick=e=>offer(e.currentTarget,`gear-log-${$('#l-day').value||today()}.xlsx`,()=>workbook([['Log',logRows(logFiltered()),W_LOG]]));
 $('#ed-pdf').onclick=e=>{const l=S.lists.get(S.cur);if(l)offer(e.currentTarget,`${fslug(l.name)}${l.date?'-'+l.date:''}.pdf`,()=>shootPdf(l))};
 
@@ -710,8 +710,8 @@ $('#ed-print').onclick=()=>{const l=S.lists.get(S.cur);if(l)doPrint(listHtml(l))
 $('#pr-inv').onclick=()=>doPrint(invHtml());
 
 function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fill()},dot=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()};
- x.fillStyle='#f7b98b';rr(0,0,256,256,56);x.fillStyle='#3f434a';rr(36,84,184,124,22);rr(80,60,64,34,10);
- x.fillStyle='#f7b98b';dot(128,146,46);x.fillStyle='#3f434a';dot(128,146,24);dot(192,108,9);return c.toDataURL('image/png')}
+ x.fillStyle='#ff9a4d';rr(0,0,256,256,56);x.fillStyle='#3f434a';rr(36,84,184,124,22);rr(80,60,64,34,10);
+ x.fillStyle='#ff9a4d';dot(128,146,46);x.fillStyle='#3f434a';dot(128,146,24);dot(192,108,9);return c.toDataURL('image/png')}
 (()=>{const r=document.documentElement,b=$('#theme'),L={auto:'Auto',light:'Light',dark:'Dark'};
  let m=lsGet('gr-theme');if(!L[m])m='auto';
  const set=v=>{m=v;if(v==='auto'){if(r.dataset.hostTheme)r.dataset.theme=r.dataset.hostTheme;else delete r.dataset.theme}else r.dataset.theme=v;
@@ -730,7 +730,7 @@ render();
 (async()=>{
  const timer=setTimeout(()=>note('Still connecting to the shared gear database…'),10000);
  try{db=await window.platform?.use?.('db')}catch{db=null}
- if(!db){clearTimeout(timer);note(window.platform?.configured?'Sign in to open the shared gear database.':'Gear room is not connected to a database yet. Fill in config.js (see README).');return}
+ if(!db){clearTimeout(timer);note(window.platform?.configured?'Sign in to open the shared gear database.':'Equiption is not connected to a database yet. Fill in config.js (see README).');return}
  const sub=(name,map)=>db.collection(name).onSnapshot(s=>{
   map.clear();for(const d of s.docs)map.set(d.id,d.data());
   if(!s.metadata.fromCache)S.ready[name]=1;
