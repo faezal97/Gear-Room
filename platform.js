@@ -201,6 +201,7 @@
     photo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
     user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     key: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
+    log: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
     out: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>'
   };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -241,6 +242,7 @@
     wrap.innerHTML = `<button type="button" class="acct-btn" id="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu"></button>
       <div class="acct-menu" id="acct-menu" role="menu" hidden>
         <div class="acct-card"></div>
+        <button type="button" role="menuitem" data-a="log">${ICON.log}My check-outs</button>
         <button type="button" role="menuitem" data-a="photo">${ICON.photo}Change photo</button>
         <button type="button" role="menuitem" data-a="name">${ICON.user}Change username</button>
         <button type="button" role="menuitem" data-a="pass">${ICON.key}Change password</button>
@@ -261,7 +263,7 @@
     });
     menu.addEventListener('click', e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; open(false);
-      if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else if (a === 'pass') changePassword(); else signOut();
+      if (a === 'log') window.showMyLog?.(); else if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else if (a === 'pass') changePassword(); else signOut();
     });
     paintAccount();
     loadProfile().then(paintAccount).catch(() => {});
@@ -285,38 +287,82 @@
       catch (err) { d.querySelector('.msg').textContent = err.message; }
     });
   }
-  function shrink(file) {
-    return new Promise((ok, no) => {
-      const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => {
-        const n = 192, c = document.createElement('canvas'); c.width = c.height = n;
-        const s = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - s) / 2, y = (img.naturalHeight - s) / 2;
-        c.getContext('2d').drawImage(img, x, y, s, s, 0, 0, n, n); URL.revokeObjectURL(url);
-        ok(c.toDataURL('image/jpeg', 0.82));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('That file is not a picture this browser can open.')); };
-      img.src = url;
-    });
-  }
   function changePhoto() {
-    let pick = null;
     const d = dialogFor(`<form><h3>Change your photo</h3>
-      <div class="ph-prev"><span id="ph-av">${avatar('lg')}</span><span class="sub">Pick a picture from your phone or computer. It's cropped to a square.</span></div>
-      <input id="ph-file" type="file" accept="image/*">
+      <div id="ph-pick" class="ph-prev"><span>${avatar('lg')}</span><span class="sub">Pick a picture from your phone or computer, then drag and zoom to frame it.</span></div>
+      <div id="ph-crop" class="crop-wrap" hidden>
+        <div class="crop" id="ph-stage" tabindex="0" aria-label="Photo framing: drag or use arrow keys to move, scroll or pinch to zoom"><img id="ph-img" alt="" draggable="false"></div>
+        <label class="zoom">Zoom<input id="ph-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+        <p class="sub" style="margin:0">Drag to move. Use the slider, scroll or pinch to zoom.</p>
+      </div>
+      <label class="filebtn"><input id="ph-file" type="file" accept="image/*"><span id="ph-file-l">Choose picture</span></label>
       <p class="msg" role="status"></p>
       <div class="dfoot">${me.photo ? '<button type="button" class="left ghost" id="ph-rm">Remove photo</button>' : ''}<button type="button" class="x">Cancel</button><button class="pri">Save photo</button></div></form>`);
-    const msg = d.querySelector('.msg');
-    d.querySelector('#ph-file').addEventListener('change', async e => {
+    const msg = d.querySelector('.msg'), stage = d.querySelector('#ph-stage'), img = d.querySelector('#ph-img'), zoom = d.querySelector('#ph-zoom');
+    let src = null, base = 1, z = 1, x = 0, y = 0, url = null;
+    const size = () => stage.clientWidth;
+    const clamp = () => {
+      const S = size(), w = img.naturalWidth * base * z, h = img.naturalHeight * base * z;
+      x = Math.min(0, Math.max(S - w, x)); y = Math.min(0, Math.max(S - h, y));
+    };
+    const paint = () => { clamp(); img.style.transform = `translate(${x}px,${y}px) scale(${base * z})`; };
+    const setZoom = (nz, cx = size() / 2, cy = size() / 2) => {
+      nz = Math.min(4, Math.max(1, nz));
+      const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; zoom.value = z; paint();
+    };
+    d.querySelector('#ph-file').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return; msg.textContent = '';
-      try { pick = await shrink(f); d.querySelector('#ph-av').innerHTML = `<span class="av lg"><img src="${pick}" alt=""></span>`; }
-      catch (err) { msg.textContent = err.message; }
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(f);
+      const probe = new Image();
+      probe.onload = () => {
+        src = probe; img.src = url;
+        d.querySelector('#ph-pick').hidden = true; d.querySelector('#ph-crop').hidden = false;
+        d.querySelector('#ph-file-l').textContent = 'Choose a different picture';
+        requestAnimationFrame(() => {
+          const S = size(); base = Math.max(S / probe.naturalWidth, S / probe.naturalHeight); z = 1; zoom.value = 1;
+          x = (S - probe.naturalWidth * base) / 2; y = (S - probe.naturalHeight * base) / 2; paint();
+        });
+      };
+      probe.onerror = () => { msg.textContent = 'That file is not a picture this browser can open.'; };
+      probe.src = url;
     });
+    zoom.addEventListener('input', () => setZoom(+zoom.value));
+    stage.addEventListener('wheel', e => {
+      if (!src) return; e.preventDefault();
+      const r = stage.getBoundingClientRect(); setZoom(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    const pts = new Map(); let pinch = 0;
+    stage.addEventListener('pointerdown', e => { if (!src) return; stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    stage.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId), cur = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, cur);
+      if (pts.size === 1) { x += cur.x - prev.x; y += cur.y - prev.y; paint(); }
+      else if (pts.size === 2) {
+        const [a, b] = [...pts.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), r = stage.getBoundingClientRect();
+        if (pinch) setZoom(z * dist / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        pinch = dist;
+      }
+    });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    stage.addEventListener('keydown', e => {
+      const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key];
+      if (m && src) { e.preventDefault(); x += m[0]; y += m[1]; paint(); }
+    });
+    const crop = () => {
+      const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+      const k = base * z, S = size();
+      c.getContext('2d').drawImage(src, -x / k, -y / k, S / k, S / k, 0, 0, n, n);
+      return c.toDataURL('image/jpeg', 0.85);
+    };
+    d.addEventListener('close', () => { if (url) URL.revokeObjectURL(url); });
     d.querySelector('#ph-rm')?.addEventListener('click', async () => {
       try { await saveProfile({ photo: null }); d.close(); note('Photo removed'); } catch (err) { msg.textContent = err.message; }
     });
     d.querySelector('form').addEventListener('submit', async e => {
-      e.preventDefault(); if (!pick) { msg.textContent = 'Choose a picture first.'; return; }
-      try { await saveProfile({ photo: pick }); d.close(); note('Photo saved'); } catch (err) { msg.textContent = err.message; }
+      e.preventDefault(); if (!src) { msg.textContent = 'Choose a picture first.'; return; }
+      try { await saveProfile({ photo: crop() }); d.close(); note('Photo saved'); } catch (err) { msg.textContent = err.message; }
     });
   }
   function changePassword() {

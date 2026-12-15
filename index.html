@@ -235,6 +235,25 @@ header{z-index:20}
 .acct-menu [role=menuitem] svg{flex:none;opacity:.75}
 .acct-menu .danger{color:var(--rec-ink)}
 .ph-prev{display:flex;gap:14px;align-items:center}
+.mylog{width:min(640px,calc(100vw - 24px))}
+.mylog .chead{align-items:center}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:var(--glass);border:1px solid var(--edge);justify-self:start}
+.seg button{border:0;box-shadow:none;background:transparent}
+.seg button[aria-pressed=true]{background:var(--glass-hi);box-shadow:inset 0 1px 0 var(--glass-shine),0 2px 8px -4px var(--glass-shadow)}
+.ml-list{display:grid;gap:12px;max-height:min(60vh,560px);overflow:auto;padding-right:2px}
+.ml-card{background:var(--glass);border:1px solid var(--edge);border-radius:18px;padding:12px 14px;box-shadow:inset 0 1px 0 var(--glass-shine)}
+.ml-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-bottom:6px}
+.ml-card ul.gear li{font-size:15px}
+.crop-wrap{display:grid;gap:12px;justify-items:center}
+.crop{position:relative;width:min(280px,70vw);aspect-ratio:1;overflow:hidden;border-radius:20px;touch-action:none;cursor:grab;background:#000;user-select:none}
+.crop:active{cursor:grabbing}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+.crop::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgb(0 0 0/.5);outline:2px solid rgb(255 255 255/.85);pointer-events:none}
+.zoom{display:flex;align-items:center;gap:10px;width:min(280px,70vw)}
+.zoom input{accent-color:var(--pri);min-height:0;padding:0;border:0;background:none;box-shadow:none}
+.filebtn{display:inline-flex;justify-self:start;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 var(--glass-shine)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.filebtn:focus-within{outline:3px solid var(--rec-ink);outline-offset:2px}
 @media(max-width:600px){.acct-btn{padding:3px}.acct-btn .nm,.acct-btn .chev{display:none}.av{width:34px;height:34px}
  .corner #theme{min-height:36px;width:36px;padding:0;font-size:0}.corner #theme::before{font-size:17px;margin:0}
  h1{padding-right:84px}}
@@ -576,6 +595,10 @@ $('#f-bulk').addEventListener('submit',async e=>{e.preventDefault();
   if(!ok)break;n++}
  btn.disabled=false;if(n===lines.length){$('#b-text').value='';$('#dlg-bulk').close();toast(`Added ${n} items`)}else $('#b-msg').textContent=`Added ${n} of ${lines.length}. The rest were not saved.`});
 
+// Who recorded the check-out, and (when it is for themself) whose log it belongs to.
+function coBy(person){const me=window.platform?.me?.()||{};if(!me.email)return{};
+ const mine=[me.name,me.email,me.email.split('@')[0]].some(n=>n&&n.toLowerCase()===person.toLowerCase());
+ return mine?{takenByEmail:me.email,recordedBy:me.email}:{recordedBy:me.email}}
 function openCo(ids,shoot,due){
  S.coItems=[...new Set(ids)].filter(i=>S.items.has(i)&&S.items.get(i).condition!=='retired');
  $('#co-person').value=window.platform?.me?.().name||lsGet('gr-person')||'';$('#co-shoot').value=shoot||'';$('#co-out').value=toInput(Date.now());
@@ -595,7 +618,7 @@ $('#f-co').addEventListener('submit',async e=>{e.preventDefault();const H=holder
  const outAt=fromInput($('#co-out').value)||Date.now(),dueAt=fromInput($('#co-due').value);
  if(dueAt&&dueAt<outAt){m.textContent='Due back is before the out time.';return}
  const ids=[...S.coItems],names=Object.fromEntries(ids.map(i=>[i,label(S.items.get(i))]));
- if(await save(()=>db.collection('checkouts').add({person,shoot:$('#co-shoot').value.trim(),outAt,dueAt,notes:$('#co-notes').value.trim(),itemIds:ids,itemNames:names,returned:{},createdAt:Date.now()}))){
+ if(await save(()=>db.collection('checkouts').add({person,shoot:$('#co-shoot').value.trim(),outAt,dueAt,notes:$('#co-notes').value.trim(),itemIds:ids,itemNames:names,returned:{},createdAt:Date.now(),...coBy(person)}))){
   lsSet('gr-person',person);$('#dlg-co').close();S.sel.clear();toast(`${ids.length} item${ids.length>1?'s':''} checked out to ${person}`);location.hash='out';render()}});
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch{$('#c-text').value=t;$('#dlg-copy').showModal();$('#c-text').select()}}
@@ -769,6 +792,25 @@ render();
   render()},e=>{clearTimeout(timer);note(`Could not load ${name} (${e.code}). Reopen the page to try again.`)});
  sub('items',S.items);sub('checkouts',S.cos);sub('lists',S.lists);
 })();
+/* ---------- my check-outs (opened from the account menu) ---------- */
+function myCheckouts(){const me=window.platform?.me?.()||{};if(!me.email)return[];
+ const names=new Set([me.name,me.email,me.email.split('@')[0]].filter(Boolean).map(n=>n.toLowerCase()));
+ return [...S.cos].filter(([,c])=>c.takenByEmail?c.takenByEmail===me.email:names.has(String(c.person||'').toLowerCase())).sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))}
+window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.className='mylog';
+ d.innerHTML=`<form method="dialog"><div class="chead"><h3>My check-outs</h3><button class="sm ghost" aria-label="Close">Close</button></div>
+  <p class="sub" id="ml-sum"></p><div class="seg" role="group" aria-label="Show"><button type="button" class="sm" data-f="all" aria-pressed="true">All</button><button type="button" class="sm" data-f="out" aria-pressed="false">Still out</button></div>
+  <div id="ml-list" class="ml-list"></div></form>`;
+ document.body.append(d);d.addEventListener('close',()=>d.remove());
+ const paint=()=>{const now=Date.now(),list=myCheckouts();let out=0;
+  for(const [,c] of list)for(const i of c.itemIds||[])if(!(c.returned||{})[i])out++;
+  d.querySelector('#ml-sum').textContent=list.length?`${list.length} check-out${list.length>1?'s':''} · ${out} item${out===1?'':'s'} with you now`:'';
+  const rows=list.filter(([,c])=>!only||(c.itemIds||[]).some(i=>!(c.returned||{})[i]));
+  d.querySelector('#ml-list').innerHTML=rows.length?rows.map(([cid,c])=>{const r=c.returned||{},late=c.dueAt&&c.dueAt<now;
+   return `<section class="ml-card"><div class="ml-head"><b>${esc(c.shoot||'Check-out')}</b><span class="sub">Out ${esc(fmt(c.outAt))}${c.dueAt?` · due ${esc(fmt(c.dueAt))}`:''}</span></div>
+    <ul class="gear">${(c.itemIds||[]).map(i=>`<li class="${r[i]?'back':''}"><span>${esc(nameOf(i,c))}</span>${r[i]?`<span class="sub">Returned ${esc(fmt(r[i]))}</span>`:`<span class="badge ${late?'b-out':'b-in'}">${late?'Overdue':'Still out'}</span>`}</li>`).join('')}</ul></section>`}).join('')
+   :`<p class="sub">${only?'Nothing is out with you right now.':'No check-outs in your name yet. When you check gear out to yourself, it shows up here.'}</p>`};
+ d.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;only=b.dataset.f==='out';d.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()});
+ paint();d.showModal()};
 setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut()},60000);
 }
 </script>
