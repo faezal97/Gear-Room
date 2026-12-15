@@ -1,7 +1,7 @@
 {
   "name": "Equiption",
   "short_name": "Equiption",
-  "description": "Inventory, check-outs and shoot packing lists for the video team.",
+  "description": "Track and store production equipment hassle free.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
