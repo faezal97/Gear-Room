@@ -453,7 +453,7 @@ function toast(msg,undo){const el=$('#toast');el.replaceChildren();const s=docum
 async function save(fn){
  if(!db){toast('Not connected to the shared database yet.');return false}
  try{await fn();return true}catch(e){
-  const c=e?.code;toast(c==='forbidden'?'You have view-only access. Ask the person who runs Equiption to make you an editor.':c==='quota_exceeded'?'The database is full: '+(e.message||''):'Could not save ('+(c||e?.message||'error')+'). Try again.');return false}}
+  const c=e?.code;toast(c==='forbidden'?'You have view-only access. Ask the person who runs Equiption to make you an editor.':c==='offline'?"Not saved: can't reach the server. Check your internet connection and try again.":c==='quota_exceeded'?'The database is full: '+(e.message||''):'Could not save ('+(c||e?.message||'error')+'). Try again.');return false}}
 
 function holders(){const m=new Map();for(const [cid,c] of S.cos){const r=c.returned||{};for(const i of c.itemIds||[])if(!r[i])m.set(i,{cid,c})}return m}
 const isActive=c=>(c.itemIds||[]).some(i=>!(c.returned||{})[i]);

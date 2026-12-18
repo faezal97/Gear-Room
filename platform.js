@@ -20,9 +20,16 @@
     for (const [k, v] of Object.entries(patch)) out[k] = isObj(v) && isObj(out[k]) ? merge(out[k], v) : v;
     return out;
   };
+  // Browsers word "the request never got an answer" differently: Safari says "Load failed",
+  // Chrome "Failed to fetch", Firefox "NetworkError…". Show one plain message for all of them.
+  const NO_NET = /load failed|failed to fetch|networkerror|network request failed|fetch failed|network connection was lost|internet connection appears to be offline|err_internet|err_network|timed out|timeout/i;
+  const OFFLINE_MSG = "Can't reach the server. Check your internet connection, or try Wi-Fi, then try again.";
+  const isOffline = e => !navigator.onLine || NO_NET.test(e?.message || String(e || '')) || e?.name === 'AuthRetryableFetchError';
+  const say = e => isOffline(e) ? OFFLINE_MSG : (e?.message || String(e || 'Something went wrong'));
   const fail = e => {
-    const err = new Error(e?.message || 'error');
-    err.code = e?.code === '42501' || /row-level security|permission/i.test(e?.message || '') ? 'forbidden' : (e?.code || 'error');
+    const off = isOffline(e);
+    const err = new Error(off ? OFFLINE_MSG : (e?.message || 'error'));
+    err.code = off ? 'offline' : e?.code === '42501' || /row-level security|permission/i.test(e?.message || '') ? 'forbidden' : (e?.code || 'error');
     return err;
   };
 
@@ -147,7 +154,8 @@
         }
       } catch (err) {
         const m = err.message || '';
-        $('#a-msg').textContent = /rate|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
+        $('#a-msg').textContent = isOffline(err) ? OFFLINE_MSG
+          : /rate|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
           : /not confirmed/i.test(m) ? 'Confirm your email first: click the link we sent you, then sign in.'
           : /already registered|already exists/i.test(m) ? 'There is already an account with this email. Sign in instead.'
           : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Equiption to create yours.'
@@ -177,6 +185,18 @@
     d.querySelector('#a-out').onclick = signOut;
     if (!d.open) d.showModal();
   }
+  function cantConnect(retry) {
+    const d = authDialog();
+    d.querySelector('#f-auth').innerHTML = `<h3>Can't reach the server</h3>
+      <p>Equiption couldn't connect. Check your internet connection, or switch to Wi-Fi, then try again.</p>
+      <p class="sub">If it only fails on mobile data, a VPN, ad blocker or your network may be blocking it.</p>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button type="button" class="pri" id="a-retry">Try again</button></div>`;
+    const b = d.querySelector('#a-retry');
+    b.onclick = () => { b.disabled = true; b.textContent = 'Trying…'; retry(); };
+    if (!d.open) d.showModal();
+  }
+  window.addEventListener('online', () => document.getElementById('a-retry')?.click());
   async function signOut() { await sb.auth.signOut(); location.reload(); }
 
   const ready = new Promise(resolve => {
@@ -187,7 +207,8 @@
       await domReady;
       if (done) return;
       if (!session) { const d = authDialog(); if (!d.open) d.showModal(); return; }
-      try { member = await checkMember(session.user); } catch { member = null; }
+      try { member = await checkMember(session.user); }
+      catch (e) { if (e.code === 'offline') return cantConnect(() => handle(session)); member = null; }
       if (!member) return blocked(session.user.email || '');
       done = true; if (dlg?.open) dlg.close();
       addAccount(session.user.email); resolve(db);
@@ -215,7 +236,7 @@
   }
   async function loadProfile() {
     const { data, error } = await sb.from('profiles').select('username,photo').eq('email', me.email).maybeSingle();
-    if (error) { me.missing = /profiles|schema cache|does not exist/i.test(error.message); return; }
+    if (error) { me.missing = !isOffline(error) && /profiles|schema cache|does not exist/i.test(error.message); return; }
     me.username = data?.username || ''; me.photo = data?.photo || '';
     const t = await sb.from('profiles').select('username');
     me.team = (t.data || []).map(r => r.username).filter(Boolean);
@@ -224,7 +245,7 @@
     if (me.missing) throw new Error('Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.');
     const row = { email: me.email, username: me.username || null, photo: me.photo || null, ...patch };
     const { error } = await sb.from('profiles').upsert(row);
-    if (error) throw new Error(/schema cache|does not exist/i.test(error.message) ? 'Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.' : error.message);
+    if (error) throw new Error(/schema cache|does not exist/i.test(error.message) ? 'Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.' : say(error));
     Object.assign(me, { username: row.username || '', photo: row.photo || '' });
     paintAccount();
   }
@@ -380,7 +401,7 @@
       const a = d.querySelector('#np1').value, b = d.querySelector('#np2').value;
       if (a !== b) { msg.textContent = 'The two passwords are different.'; return; }
       const { error } = await sb.auth.updateUser({ password: a });
-      if (error) { msg.textContent = 'Could not change it: ' + error.message; return; }
+      if (error) { msg.textContent = isOffline(error) ? OFFLINE_MSG : 'Could not change it: ' + error.message; return; }
       d.close(); const t = document.getElementById('toast');
       if (t) { t.textContent = 'Password changed'; t.hidden = false; setTimeout(() => t.hidden = true, 3000); }
     });
