@@ -330,7 +330,38 @@ label.tick{display:flex;align-items:center;gap:10px}
  #printarea .sig{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;margin-top:28px}#printarea .sig div{border-top:1pt solid #000;padding-top:3px;font-size:9pt}
  #printarea tr{break-inside:avoid}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- motion ---------- */
+/* The highlight behind the chosen tab is its own layer, so it can glide from the last one. */
+nav,.seg,.segsw{isolation:isolate}
+nav a,.seg button,.segsw button{position:relative}
+nav a[aria-current],.seg button[aria-pressed=true],.segsw button[aria-pressed=true]{background:none;box-shadow:none}
+nav a[aria-current]::before,.seg button[aria-pressed=true]::before,.segsw button[aria-pressed=true]::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;border-radius:99px;z-index:-1;background:var(--glass-hi);box-shadow:inset 0 1px 0 var(--glass-shine),0 4px 14px -6px var(--glass-shadow)}
+.segsw button[aria-pressed=true]::before{background:light-dark(rgb(255 255 255/.85),rgb(251 238 227/.9));box-shadow:0 2px 10px -4px rgb(0 0 0/.45)}
+nav a,.segsw button,.seg button{transition:color .2s}
+/* recording light */
+.dot{position:relative}.dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgb(255 43 31/.5);z-index:-1;animation:rec 2.6s ease-out infinite}
+h1{isolation:isolate}
+@keyframes rec{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(2.7);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.top,.navrow{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}.navrow{animation-delay:.08s}
+.buy[open]>.g2{animation:rise .25s ease-out}
+button:active:not(:disabled){transform:scale(.96)}
+.th img{transition:transform .25s}
+@media(hover:hover){.card{transition:translate .25s cubic-bezier(.2,.8,.2,1)}.card:hover{translate:0 -3px}.th:hover img{transform:scale(1.1)}.ev{transition:translate .15s,background .15s}.ev:hover{translate:0 -2px}}
+/* windows, menus and messages */
+.acct-menu{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}
+#toast{transition:opacity .2s,transform .3s cubic-bezier(.2,1.2,.3,1)}
+.selbar{transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+@starting-style{.acct-menu{opacity:0;transform:translateY(-10px)}#toast{opacity:0;transform:translate(-50%,24px)}.selbar{opacity:0;transform:translateY(-10px)}}
+@supports (transition-behavior:allow-discrete){
+ dialog{--from:translateY(18px) scale(.97);opacity:0;transform:var(--from);transition:opacity .2s,transform .28s cubic-bezier(.2,.8,.2,1),overlay .28s allow-discrete,display .28s allow-discrete}
+ dialog[open]{opacity:1;transform:none}dialog:not([open]){pointer-events:none;transition-duration:.15s}
+ dialog::backdrop{opacity:0;transition:opacity .22s,overlay .28s allow-discrete,display .28s allow-discrete}dialog[open]::backdrop{opacity:1}
+ @starting-style{dialog[open]{opacity:0;transform:var(--from)}dialog[open]::backdrop{opacity:0}}
+ @media(max-width:600px){dialog{--from:translateY(60px)}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition:none!important;animation:none!important}}
+@media print{*,*::before,*::after{animation:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start!important;width:auto!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.g2{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -762,15 +793,45 @@ function openValue(){const all=[...S.items.values(),...S.nitems.values()].filter
  document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
 $('#value').onclick=$('#nvalue').onclick=openValue;
 
+/* ---------- motion ----------
+   Lists are redrawn whenever anyone changes something, so motion is tied to events, not to drawing:
+   opening a tab, a number changing, a record arriving. A redraw halfway picks up where it was. */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.2,.8,.2,1)';
+function move(el,frames,o={}){if(!el?.animate||calm.matches||document.hidden)return;const {age=0,...t}=o,a=el.animate(frames,{duration:340,easing:EASE,fill:'backwards',...t});if(age)a.currentTime=age;return a}
+let entered=null;
+function enter(v,dir=0){entered={v,dir,at:performance.now()};playEnter()}
+function playEnter(){if(!entered)return;const {v,dir,at}=entered,age=performance.now()-at;if(age>900){entered=null;return}
+ const parts=[...$('#v-'+v).children].filter(e=>!e.hidden).flatMap(e=>e.matches('.cards,.cal')?[...e.children]:e.querySelector(':scope>table.stack')?[e,...[...e.querySelectorAll('tbody tr')].slice(0,12)]:[e]);
+ parts.slice(0,18).forEach((e,i)=>move(e,[{opacity:0,transform:`translate(${dir*22}px,${dir?0:12}px)`},{opacity:1,transform:'none'}],{delay:i*26,age}));
+ for(const b of $('#v-'+v).querySelectorAll('.use i'))move(b,[{width:0},{}],{duration:700,delay:120,age})}
+// Counts from the old number to the new one.
+function num(el,n){const from=+el.dataset.n||0;if(el.dataset.n===String(n))return;el.dataset.n=n;
+ if(calm.matches||document.hidden){el.textContent=n;return}
+ const t0=performance.now(),step=t=>{if(el.dataset.n!==String(n))return;const k=Math.min(1,Math.max(0,(t-t0)/500));el.textContent=Math.round(from+(n-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);setTimeout(()=>{if(el.dataset.n===String(n))el.textContent=n},700)}
+// New records glow for a moment, whoever added them.
+let known=null;const glow=new Map();
+function freshen(){if(!(S.ready.items&&S.ready.checkouts))return;const now=new Set([S.items,S.nitems,S.cos,S.ncos].flatMap(m=>[...m.keys()])),t=performance.now();
+ if(known){const add=[...now].filter(i=>!known.has(i));if(add.length<=12)for(const i of add)glow.set(i,t)}known=now;
+ for(const [i,at] of glow){const age=t-at;if(age>1600||!now.has(i)){glow.delete(i);continue}
+  for(const e of document.querySelectorAll(`tr[data-id="${CSS.escape(i)}"],tr[data-cid="${CSS.escape(i)}"],.card[data-id="${CSS.escape(i)}"],.card[data-cid="${CSS.escape(i)}"]`))move(e,[{boxShadow:'inset 0 0 0 2px #ff9a4d',backgroundColor:'rgb(255 154 77/.28)'},{boxShadow:'inset 0 0 0 2px transparent'}],{duration:1600,easing:'ease-out',fill:'none',age})}}
+// The highlight behind tabs and switches glides over from the one chosen before.
+new MutationObserver(ms=>{const groups=new Map(),on=v=>v==='true'||v==='page';
+ for(const m of ms){const g=m.target.closest('nav,.seg,.segsw');if(!g)continue;const r=groups.get(g)||{};groups.set(g,r);
+  const was=on(m.oldValue),is=on(m.target.getAttribute(m.attributeName));if(was&&!is)r.from=m.target;if(is&&!was)r.to=m.target}
+ for(const {from,to} of groups.values())if(from?.offsetWidth&&to?.offsetWidth)move(to,[{left:from.offsetLeft-to.offsetLeft+'px',width:from.offsetWidth+'px'},{left:'0px',width:to.offsetWidth+'px'}],{pseudoElement:'::before',duration:380})
+}).observe(document.body,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['aria-pressed','aria-current']});
+
 /* ---------- render ---------- */
-function render(){rStats();rInv();rOut();rLists();rLog();rData();rNp();rCal()}
+function render(){rStats();rInv();rOut();rLists();rLog();rData();rNp();rCal();
+ if(S.loaded&&!S.opened){S.opened=true;enter(S.view)}else playEnter();freshen()}
 function rStats(){
  const nact=[...S.ncos.values()].filter(c=>c.kind!=='panel'&&isActive(c));$('#t-nout').textContent=nact.length||'';
  $('#s-items-l').textContent='items';$('#s-out-l').textContent=S.seg==='np'?'out or sent':'out now';$('#s-lists-l').textContent=S.seg==='np'?'panels free':'shoot lists';
  const H=holders(),act=[...S.cos.values()].filter(isActive),now=Date.now(),over=act.filter(c=>c.dueAt&&c.dueAt<now).length;
  $('#t-out').textContent=act.length?act.length:'';
  if(S.seg==='np')return nStats();
- $('#s-items').textContent=S.items.size;$('#s-out').textContent=H.size;$('#s-over').textContent=over;$('#s-lists').textContent=S.lists.size;
+ num($('#s-items'),S.items.size);num($('#s-out'),H.size);num($('#s-over'),over);num($('#s-lists'),S.lists.size);
  $('#s-over-w').classList.toggle('hot',over>0);
 }
 function rData(){
@@ -848,6 +909,10 @@ function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'inventory
  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
  for(const a of document.querySelectorAll('nav a')){a.hidden=a.dataset.seg!==S.seg;if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  if(v==='calendar')rCal();
+ const tabs=[...document.querySelectorAll('nav a')].filter(a=>!a.hidden),at=tabs.findIndex(a=>a.hasAttribute('aria-current')),tab=tabs[at],nav=$('nav');
+ // On a phone the row of tabs scrolls: keep the open one in view.
+ if(tab)nav.scrollTo({left:tab.offsetLeft-(nav.clientWidth-tab.offsetWidth)/2,behavior:calm.matches||!S.view?'auto':'smooth'});
+ if(S.view&&S.view!==v)enter(v,S.navSeg===S.seg?Math.sign(at-S.navAt):0);S.view=v;S.navSeg=S.seg;S.navAt=at;
  for(const b of $('#segsw').children)b.setAttribute('aria-pressed',String(b.dataset.seg===S.seg));
  rStats()}
 $('#segsw').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(b)location.hash=lastView[b.dataset.seg]});
@@ -1136,8 +1201,8 @@ const myName=()=>window.platform?.me?.().name||lsGet('gr-person')||'';
 const copyOf=o=>JSON.parse(JSON.stringify(o));
 
 function nStats(){const H=holders(S.ncos),ps=npanels(),act=[...S.ncos.values()].filter(isActive),late=act.filter(isLate).length;
- $('#s-items').textContent=nthings().length;$('#s-out').textContent=nthings().filter(([id])=>H.has(id)).length;$('#s-over').textContent=late;
- const free=ps.filter(([id,d])=>!H.has(id)&&!['repair','retired'].includes(d.condition)).length;$('#s-lists').textContent=free;$('#s-lists-l').textContent=free===1?'panel free':'panels free';$('#s-over-w').classList.toggle('hot',late>0)}
+ num($('#s-items'),nthings().length);num($('#s-out'),nthings().filter(([id])=>H.has(id)).length);num($('#s-over'),late);
+ const free=ps.filter(([id,d])=>!H.has(id)&&!['repair','retired'].includes(d.condition)).length;num($('#s-lists'),free);$('#s-lists-l').textContent=free===1?'panel free':'panels free';$('#s-over-w').classList.toggle('hot',late>0)}
 function rNp(){rNinv();rNout();rPanels();rNlog();setList($('#recips'),[...new Set([...S.ncos.values()].filter(c=>c.kind==='sent').map(c=>c.person).filter(Boolean))])}
 
 function nBadge(d,h){if(!h)return badge(d);const c=h.c,sent=c.kind==='sent';
@@ -1348,8 +1413,9 @@ function rCal(){if($('#v-calendar').hidden)return;const end=addDays(calAt,7),las
  $('#cal-note').hidden=!old||calOff.has('due');$('#cal-note').textContent=`${old} check-out${old===1?' is':'s are'} overdue from before this week.`;
  $('#cal').innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(calAt,i),k=dkey(d),l=ev.filter(e=>e.day===k);
   return `<div class="day${k===t?' now':''}${l.length?'':' none'}"><h3><span>${esc(d.toLocaleDateString([],{weekday:'short'}))}</span><span>${d.getDate()}</span></h3>${l.map(e=>`<button type="button" class="ev ${e.late?'late':e.k}" data-go="${e.go}"${e.id?` data-id="${esc(e.id)}"`:''}${e.t?` title="${esc(e.t)}"`:''}>${e.h}</button>`).join('')}</div>`}).join('')}
-$('#cal-prev').onclick=()=>{calAt=addDays(calAt,-7);rCal()};$('#cal-next').onclick=()=>{calAt=addDays(calAt,7);rCal()};$('#cal-now').onclick=()=>{calAt=weekOf(new Date());$('#cal-day').value='';rCal()};
-$('#cal-day').addEventListener('change',e=>{const d=parseDay(e.target.value);if(d){calAt=weekOf(d);rCal()}});
+function calGo(d){const dir=Math.sign(d-calAt);calAt=d;rCal();if(dir)[...$('#cal').children].forEach((e,i)=>move(e,[{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{delay:(dir>0?i:6-i)*24}))}
+$('#cal-prev').onclick=()=>calGo(addDays(calAt,-7));$('#cal-next').onclick=()=>calGo(addDays(calAt,7));$('#cal-now').onclick=()=>{$('#cal-day').value='';calGo(weekOf(new Date()))};
+$('#cal-day').addEventListener('change',e=>{const d=parseDay(e.target.value);if(d)calGo(weekOf(d))});
 $('#cal-keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;calOff.has(k)?calOff.delete(k):calOff.add(k);b.setAttribute('aria-pressed',String(!calOff.has(k)));rCal()});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('.ev');if(!b)return;if(b.dataset.id)S.cur=b.dataset.id;location.hash=b.dataset.go;render()});
 
