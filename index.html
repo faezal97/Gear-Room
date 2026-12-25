@@ -273,6 +273,9 @@ header{z-index:20}
 .more-menu{width:min(230px,calc(100vw - 24px))}
 .more-menu .dl,.more-menu .pr{display:none}
 body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
+.rowacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tnew{display:grid;gap:12px}
+@media(max-width:600px){.rowacts{justify-content:flex-start}}
 #printarea{display:none}
 @media print{
  body>*:not(#printarea){display:none!important}
@@ -324,7 +327,7 @@ body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
  <div id="selbar" class="selbar" hidden>
   <b id="seln"></b>
   <button id="sel-co" class="rec">Check out</button>
-  <select id="sel-list" aria-label="Shoot list to add to"></select><button id="sel-add">Add to list</button>
+  <button id="sel-add">Add to shoot list</button>
   <button id="sel-clr" class="ghost">Clear</button>
  </div>
  <div id="empty" class="empty" hidden>
@@ -409,6 +412,15 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
  <label>Notes<textarea id="i-notes" rows="2"></textarea></label>
  <p class="msg" id="i-msg"></p>
  <div class="dfoot"><button type="button" id="i-del" class="ghost left">Delete item</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="dlg-tolist"><form id="f-tolist">
+ <div><h3>Add to shoot list</h3><p class="sub" id="t-what" style="margin:4px 0 0"></p></div>
+ <div class="seg" id="t-seg" role="group" aria-label="Where to add it"><button type="button" class="sm" data-m="cur">Current list</button><button type="button" class="sm" data-m="new">New shoot list</button></div>
+ <label id="t-cur">Shoot list<select id="t-list"></select></label>
+ <div id="t-new" class="tnew"><label>List name<input id="t-name" maxlength="80" autocomplete="off" placeholder="Brand shoot, day 1"></label><label>Shoot date (optional)<input id="t-date" type="date"></label></div>
+ <p class="msg" id="t-msg" role="status"></p>
+ <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri" id="t-go">Add to list</button></div>
 </form></dialog>
 
 <dialog id="dlg-bulk"><form id="f-bulk">
@@ -516,15 +528,13 @@ function rInv(){
  ).sort((a,b)=>cmp(a.d,b.d));
  $('#empty').hidden=!(S.loaded&&!S.items.size);$('#invwrap').hidden=!S.items.size;
  S.shown=rows.map(r=>r.id);
- $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><button class="sm edit">Edit</button></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
+ $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><div class="rowacts"><button class="sm tolist" aria-label="Add ${esc(d.name)} to a shoot list">Add to shoot list</button><button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
  $('#count').textContent=`${rows.length} of ${S.items.size} items`;
  $('#all').checked=rows.length>0&&rows.every(r=>S.sel.has(r.id));
  rSel();
 }
 function rSel(){
  $('#selbar').hidden=!S.sel.size;$('#seln').textContent=`${S.sel.size} selected`;
- const ls=[...S.lists].sort((a,b)=>String(b[1].date||'').localeCompare(a[1].date||''));
- setOpts($('#sel-list'),[['__new','New shoot list'],...ls.map(([id,l])=>[id,l.name||'Untitled'])],null);
 }
 function rOut(){
  const H=holders(),now=Date.now(),act=[...S.cos].filter(([,c])=>isActive(c)).sort((a,b)=>(a[1].dueAt||9e15)-(b[1].dueAt||9e15)||(a[1].outAt||0)-(b[1].outAt||0));
@@ -649,14 +659,48 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Cop
 for(const id of ['#q','#fcat','#fst'])$(id).addEventListener('input',rInv);
 $('#add').onclick=()=>openItem();$('#empty-add').onclick=()=>openItem();$('#bulk').onclick=openBulk;$('#empty-bulk').onclick=openBulk;
 $('#inv tbody').addEventListener('change',e=>{const tr=e.target.closest('tr');if(e.target.matches('.pick')){e.target.checked?S.sel.add(tr.dataset.id):S.sel.delete(tr.dataset.id);rSel();$('#all').checked=(S.shown||[]).every(i=>S.sel.has(i))}});
-$('#inv tbody').addEventListener('click',e=>{if(e.target.matches('.edit'))openItem(e.target.closest('tr').dataset.id)});
+$('#inv tbody').addEventListener('click',e=>{if(e.target.matches('.edit'))openItem(e.target.closest('tr').dataset.id);if(e.target.matches('.tolist'))openToList([e.target.closest('tr').dataset.id])});
 $('#all').addEventListener('change',e=>{for(const i of S.shown||[])e.target.checked?S.sel.add(i):S.sel.delete(i);rInv()});
 $('#sel-clr').onclick=()=>{S.sel.clear();rInv()};
 $('#sel-co').onclick=()=>openCo([...S.sel]);
-$('#sel-add').onclick=async()=>{const v=$('#sel-list').value,ids=[...S.sel];
- if(v==='__new'){await newList(ids)}else{const l=S.lists.get(v);if(!l)return;const merged=[...new Set([...(l.itemIds||[]),...ids])];
-  if(await upList(v,{itemIds:merged})){S.cur=v;toast(`Added ${ids.length} to ${l.name||'list'}`)}}
- S.sel.clear();location.hash='lists';render()};
+$('#sel-add').onclick=()=>openToList([...S.sel],true);
+/* pop-up: put gear on a current shoot list, or start a new one with it */
+let tl={ids:[],fromSel:false,mode:'cur'};
+function openToList(ids,fromSel=false){
+ if(!db)return toast('Not connected to the shared database yet.');
+ ids=ids.filter(i=>S.items.has(i));if(!ids.length)return;
+ tl={ids,fromSel,mode:'cur'};
+ const ls=[...S.lists].sort((a,b)=>String(b[1].date||'').localeCompare(a[1].date||''));
+ $('#t-what').textContent=ids.length===1?S.items.get(ids[0]).name:`${ids.length} items`;
+ $('#t-list').innerHTML=ls.map(([id,l])=>{const all=ids.every(i=>(l.itemIds||[]).includes(i));
+  return `<option value="${esc(id)}"${all?' disabled':''}>${esc((l.name||'Untitled')+(l.date?' · '+fmtDay(l.date):'')+(all?' (already added)':''))}</option>`}).join('');
+ const free=[...$('#t-list').options].filter(o=>!o.disabled);
+ $('#t-list').value=(free.find(o=>o.value===S.lastList)||free[0])?.value??'';
+ $('#t-name').value='';$('#t-date').value='';$('#t-msg').textContent='';
+ $('#t-seg [data-m=cur]').disabled=!ls.length;
+ toListMode(free.length?'cur':'new');
+ if(ls.length&&!free.length)$('#t-msg').textContent='Already on all your current lists.';
+ $('#dlg-tolist').showModal();$(tl.mode==='cur'?'#t-list':'#t-name').focus()}
+function toListMode(m){tl.mode=m;const cur=m==='cur';
+ $('#t-cur').hidden=!cur;$('#t-new').hidden=cur;$('#t-name').disabled=$('#t-date').disabled=cur;$('#t-list').disabled=!cur;
+ $('#t-go').textContent=cur?'Add to list':'Create list';
+ for(const b of $('#t-seg').children)b.setAttribute('aria-pressed',String(b.dataset.m===m))}
+$('#t-seg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;$('#t-msg').textContent='';toListMode(b.dataset.m);$(b.dataset.m==='cur'?'#t-list':'#t-name').focus()});
+$('#f-tolist').addEventListener('submit',async e=>{e.preventDefault();
+ const {ids,fromSel,mode}=tl,go=$('#t-go');let name,undo,ok;
+ if(mode==='cur'){const id=$('#t-list').value,l=S.lists.get(id);
+  if(!l){$('#t-msg').textContent='Choose a shoot list, or start a new one.';return}
+  const add=ids.filter(i=>!(l.itemIds||[]).includes(i));name=l.name||'Untitled';go.disabled=true;
+  ok=await upList(id,{itemIds:[...(l.itemIds||[]),...add]});S.lastList=id;
+  undo=()=>upList(id,{itemIds:(S.lists.get(id)?.itemIds||[]).filter(i=>!add.includes(i))});
+ }else{name=$('#t-name').value.trim();
+  if(!name){$('#t-msg').textContent='Give the shoot list a name.';return}
+  go.disabled=true;let ref;
+  ok=await save(async()=>{ref=await db.collection('lists').add({name,date:$('#t-date').value,location:'',notes:'',itemIds:ids,packed:{},createdAt:Date.now(),updatedAt:Date.now()})});
+  if(ok){S.lastList=ref.id;undo=()=>save(()=>db.doc('lists/'+ref.id).delete())}}
+ go.disabled=false;if(!ok)return;
+ $('#dlg-tolist').close();if(fromSel){S.sel.clear();rInv()}
+ toast(mode==='cur'?`Added to ${name}`:`Created ${name}`,undo)});
 $('#csv').onclick=()=>{const H=holders(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
  const rows=[['Item','Tag','Category','Serial','Qty','Condition','Stored in','Status','With'],...[...S.items.values()].sort(cmp).map(d=>{const id=[...S.items].find(x=>x[1]===d)[0],h=H.get(id);return [d.name,d.tag,d.category,d.serial,d.qty,d.condition,d.location,h?'Out':'In',h?h.c.person:'']})];
  copyText(rows.map(r=>r.map(q).join(',')).join('\n'))};
