@@ -5,6 +5,11 @@
 (() => {
   const cfg = window.GEAR_CONFIG || {};
   const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  // Emailed links come back with their details after the "#". Read them before supabase-js clears them.
+  const link = new URLSearchParams(location.hash.slice(1));
+  let recovery = link.get('type') === 'recovery' && link.has('access_token');
+  const linkFailed = link.has('error_code') || link.has('error');
+  if (linkFailed) history.replaceState(null, '', location.pathname + location.search);
   const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   }) : null;
@@ -99,7 +104,7 @@
     }
   };
 
-  /* ---------- sign-in: email + 6-digit code (also accepts the emailed link) ---------- */
+  /* ---------- sign-in: email + password, create account, forgot password ---------- */
   let dlg = null;
   function authDialog() {
     if (dlg) return dlg;
@@ -109,34 +114,45 @@
       <h3 id="a-title">Sign in to Equiption</h3>
       <p class="sub" id="a-lede">You only need to sign in once on each device.</p>
       <label>Email<input id="a-email" type="email" autocomplete="username" required placeholder="you@company.com"></label>
-      <label>Password<input id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label id="a-pass-l">Password<input id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
       <label id="a-pass2-l" hidden>Type the password again<input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></label>
       <p class="msg" id="a-msg" role="status"></p>
-      <p class="sub" id="a-forgot">Forgot your password? Ask the person who runs Equiption to reset it.</p>
+      <button type="button" class="linkbtn" id="a-forgot">Forgot password?</button>
       <div class="dfoot"><button type="button" id="a-switch">Create account</button><button class="pri" id="a-go">Sign in</button></div>
     </form>`;
     document.body.append(dlg);
     dlg.addEventListener('cancel', e => e.preventDefault());
     const $ = s => dlg.querySelector(s);
     let mode = 'signin';
+    const TEXT = {
+      signin: ['Sign in to Equiption', 'You only need to sign in once on each device.', 'Sign in', 'Create account'],
+      signup: ['Create your Equiption account', 'Use your work email and choose a password (at least 8 characters). You\'ll get one email to confirm it\'s you.', 'Create account', 'I already have an account'],
+      forgot: ['Reset your password', 'Enter your email and we\'ll send you a link to choose a new password.', 'Send reset link', 'Back to sign in']
+    };
     const setMode = m => {
-      mode = m; const up = m === 'signup';
+      mode = m; const up = m === 'signup', forgot = m === 'forgot';
       $('#a-msg').textContent = '';
-      $('#a-title').textContent = up ? 'Create your Equiption account' : 'Sign in to Equiption';
-      $('#a-lede').textContent = up ? 'Use your work email and choose a password (at least 8 characters). You\'ll get one email to confirm it\'s you.'
-        : 'You only need to sign in once on each device.';
-      $('#a-pass2-l').hidden = !up; $('#a-pass2').required = up; $('#a-forgot').hidden = up;
+      [$('#a-title').textContent, $('#a-lede').textContent, $('#a-go').textContent, $('#a-switch').textContent] = TEXT[m];
+      // Disabled as well as hidden, so the browser doesn't check a field nobody can see.
+      $('#a-pass-l').hidden = $('#a-pass').disabled = forgot;
+      $('#a-pass2-l').hidden = $('#a-pass2').disabled = !up; $('#a-pass2').required = up;
+      $('#a-forgot').hidden = m !== 'signin';
       $('#a-pass').autocomplete = up ? 'new-password' : 'current-password';
-      $('#a-go').textContent = up ? 'Create account' : 'Sign in';
-      $('#a-switch').textContent = up ? 'I already have an account' : 'Create account';
       $('#a-email').focus();
     };
+    $('#a-forgot').onclick = () => setMode('forgot');
+    if (linkFailed) $('#a-msg').textContent = 'That email link has expired or was already used. To reset your password, tap "Forgot password?" for a new link.';
     $('#a-switch').onclick = () => setMode(mode === 'signin' ? 'signup' : 'signin');
     $('#f-auth').addEventListener('submit', async e => {
       e.preventDefault(); const go = $('#a-go'); go.disabled = true; $('#a-msg').textContent = '';
       const email = $('#a-email').value.trim(), password = $('#a-pass').value;
       try {
-        if (mode === 'signup') {
+        if (mode === 'forgot') {
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+          if (error) throw error;
+          // Same words whether or not the account exists, so nobody can use this to look up emails.
+          $('#a-msg').textContent = `If ${email} has an account, a reset link is on its way. Open the newest email and tap the link. Check spam too.`;
+        } else if (mode === 'signup') {
           if (password !== $('#a-pass2').value) { $('#a-msg').textContent = 'The two passwords are different.'; return; }
           const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
           if (error) throw error;
@@ -155,13 +171,15 @@
       } catch (err) {
         const m = err.message || '';
         $('#a-msg').textContent = isOffline(err) ? OFFLINE_MSG
-          : /rate|too many/i.test(m) ? 'Too many tries. Wait a minute and try again.'
+          : /not authorized/i.test(m) ? 'Equiption can\'t send email to this address yet. Ask the person who runs Equiption for help.'
+          : mode === 'forgot' && /rate limit/i.test(m) ? 'Too many emails were sent recently. Try again in an hour, or ask the person who runs Equiption to reset it.'
+          : /rate|too many|security purposes/i.test(m) ? 'Too many tries. Wait a minute and try again.'
           : /not confirmed/i.test(m) ? 'Confirm your email first: click the link we sent you, then sign in.'
           : /already registered|already exists/i.test(m) ? 'There is already an account with this email. Sign in instead.'
           : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Equiption to create yours.'
           : /password/i.test(m) && mode === 'signup' ? 'Choose a longer or stronger password: ' + m
           : /invalid|credentials/i.test(m) ? 'That email and password don\'t match. Check them and try again.'
-          : 'Could not ' + (mode === 'signup' ? 'create the account: ' : 'sign in: ') + m;
+          : 'Could not ' + (mode === 'signup' ? 'create the account: ' : mode === 'forgot' ? 'send the link: ' : 'sign in: ') + m;
       } finally { go.disabled = false; }
     });
     setTimeout(() => $('#a-email').focus(), 0);
@@ -197,6 +215,38 @@
     if (!d.open) d.showModal();
   }
   window.addEventListener('online', () => document.getElementById('a-retry')?.click());
+  // Shown after someone opens the emailed reset link. The link signs them in; this sets the new password.
+  function newPassword(session, next) {
+    const d = authDialog(); if (d.querySelector('#rp1')) return;
+    d.querySelector('#f-auth').outerHTML = `<form id="f-reset"><h3>Choose a new password</h3>
+      <p class="sub" id="rp-who"></p>
+      <input type="email" autocomplete="username" hidden>
+      <label>New password<input id="rp1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Type it again<input id="rp2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button class="pri">Save password</button></div></form>`;
+    const f = d.querySelector('#f-reset'), msg = f.querySelector('.msg'), go = f.querySelector('.pri');
+    f.querySelector('#rp-who').textContent = 'For ' + (session.user.email || '') + '. Use at least 8 characters.';
+    f.querySelector('[type=email]').value = session.user.email || '';
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); msg.textContent = '';
+      const a = f.querySelector('#rp1').value;
+      if (a !== f.querySelector('#rp2').value) { msg.textContent = 'The two passwords are different.'; return; }
+      go.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: a }).catch(error => ({ error }));
+      go.disabled = false;
+      if (error) {
+        msg.textContent = isOffline(error) ? OFFLINE_MSG
+          : /different from the old/i.test(error.message) ? 'That is already your password. Choose a different one.'
+          : /session|expired|jwt/i.test(error.message) ? 'This reset link is no longer valid. Reload the page and ask for a new one.'
+          : 'Could not save it: ' + error.message;
+        return;
+      }
+      recovery = false; d.close(); d.remove(); dlg = null; note('Password changed'); next();
+    });
+    if (!d.open) d.showModal();
+    f.querySelector('#rp1').focus();
+  }
   async function signOut() { await sb.auth.signOut(); location.reload(); }
 
   const ready = new Promise(resolve => {
@@ -207,6 +257,7 @@
       await domReady;
       if (done) return;
       if (!session) { const d = authDialog(); if (!d.open) d.showModal(); return; }
+      if (recovery) return newPassword(session, () => handle(session));
       try { member = await checkMember(session.user); }
       catch (e) { if (e.code === 'offline') return cantConnect(() => handle(session)); member = null; }
       if (!member) return blocked(session.user.email || '');

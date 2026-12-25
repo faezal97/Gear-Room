@@ -34,7 +34,8 @@ In Supabase:
 
 - **Add someone:** put their email (lower case) in **Table Editor → members**. `role` is `editor` (can change things) or `viewer` (can only look). Then they open the app, tap **Create account**, click the link in the confirmation email, and sign in. Creating an account on its own gives no access: until their email is on the team list they only see "Not on the team list".
 - **Make a login for someone yourself** (optional): **Authentication → Users → Add user → Create new user**, tick **Auto Confirm User**, and give them the password.
-- **Reset a password:** **Authentication → Users**, open the person, and set a new password, or delete and re-add their login.
+- **Forgotten password:** they tap **Forgot password?** on the sign-in screen and get an emailed link to choose a new one. The app's address must be in **Authentication → URL Configuration**.
+- **Reset a password yourself:** **Authentication → Users**, open the person, and set a new password, or delete and re-add their login.
 - **Remove someone:** delete their row in **members**; they lose access straight away. Delete their login under **Authentication → Users** too.
 
 Every record in **docs** shows who changed it last (`updated_by`) and when.
@@ -56,7 +57,7 @@ Edit the files and push to GitHub. Pages republishes in about a minute, and inst
 ## Good to know
 
 - **Free-plan pause:** Supabase pauses a free project after a week with no activity. Opening the app regularly keeps it awake; if it does pause, press **Restore** in the Supabase dashboard.
-- **Email limits:** Supabase's built-in email sender only sends a few emails an hour, so confirmation emails can be slow if many people sign up at once. For more, connect your own email service under **Authentication → Emails → SMTP settings**.
+- **Email limits:** Supabase's built-in email sender only sends a few emails an hour, and only to people who are members of your Supabase organization. Teammates may not receive confirmation or password-reset emails until you connect your own. For more, connect your own email service under **Authentication → Emails → SMTP settings**.
 - **Staying signed in:** each device stays signed in until the person taps **Sign out**, so they enter the password once per phone or computer.
 - **Public code, private data:** GitHub Pages on a free account needs a public repository. That's fine: the code holds no data and no secrets, and the `data/` folder is never committed.
 - **PDF text:** PDFs use a standard font, so names in non-Latin scripts (for example Bangla) won't show correctly in PDFs. The app itself and Excel files are fine.
