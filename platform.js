@@ -184,7 +184,11 @@
     if (text) d.querySelector('#a-msg').textContent = text;
   }
   window.addEventListener('online', () => document.getElementById('a-retry')?.click());
-  async function signOut() { await sb.auth.signOut(); location.reload(); }
+  async function signOut() {
+    // Stop this device's reminders first, so they don't keep coming for someone who left.
+    try { const sub = await pushSub(); if (sub) { await sb.rpc('remove_push', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch { /* sign out anyway */ }
+    await sb.auth.signOut(); location.reload();
+  }
 
   let enter = async () => {};
   const ready = new Promise(resolve => {
@@ -211,6 +215,8 @@
 
   /* ---------- account: my check-outs, photo, username, sign out ---------- */
   const ICON = {
+    bell: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>',
+    box: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v11h14V9M12 12v5M9.5 14.5L12 17l2.5-2.5"/></svg>',
     photo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
     user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     log: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
@@ -258,6 +264,8 @@
         <div class="acct-card"></div>
         <div class="acct-sum"></div>
         <button type="button" role="menuitem" data-a="log">${ICON.log}My check-outs</button>
+        <button type="button" role="menuitem" data-a="bell">${ICON.bell}Overdue reminders</button>
+        <button type="button" role="menuitem" data-a="backup">${ICON.box}Backups</button>
         <button type="button" role="menuitem" data-a="photo">${ICON.photo}Change photo</button>
         <button type="button" role="menuitem" data-a="name">${ICON.user}Change username</button>
         <button type="button" role="menuitem" data-a="out" class="danger">${ICON.out}Sign out</button>
@@ -277,10 +285,12 @@
     });
     menu.addEventListener('click', e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; open(false);
-      if (a === 'log') window.showMyLog?.(); else if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else signOut();
+      if (a === 'log') window.showMyLog?.(); else if (a === 'bell') reminders(); else if (a === 'backup') backups(); else if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else signOut();
     });
     paintAccount();
     loadTeam().catch(() => {});
+    // Browsers change a device's push address now and then: keep the saved one current.
+    pushSub().then(sub => sub && savePush(sub)).catch(() => {});
   }
   function dialogFor(html) {
     const d = document.createElement('dialog'); d.innerHTML = html;
@@ -379,6 +389,167 @@
       try { await saveProfile({ photo: crop() }); d.close(); note('Photo saved'); } catch (err) { msg.textContent = err.message; }
     });
   }
+  /* ---------- extras that need supabase/photos-backups-reminders.sql ---------- */
+  const EXTRA_MSG = 'This needs a one-time setup step in Supabase first. It\'s in the README under "Photos, backups and reminders".';
+  const MISSING = ['PGRST205', 'PGRST202', '42P01', '42883'];
+  async function ask(request) {
+    const { data, error } = await request;
+    if (!error) return data;
+    if (MISSING.includes(error.code) || /schema cache|does not exist/i.test(error.message || '')) throw Object.assign(new Error(EXTRA_MSG), { code: 'setup' });
+    const f = fail(error); if (f.code === 'forbidden') f.message = 'You have view-only access.'; throw f;
+  }
+
+  /* item photos: small ones are kept on the device, so each is downloaded only once */
+  const small = new Map(), key = (id, v) => id + '/' + v;
+  const shelf = () => window.caches ? caches.open('equiption-photos').catch(() => null) : Promise.resolve(null);
+  const keep = async (id, v, src) => { small.set(key(id, v), src); (await shelf())?.put('photo/' + key(id, v), new Response(src)).catch(() => {}); };
+  const photos = {
+    get: (id, v) => small.get(key(id, v)),
+    async load(list) {
+      const c = await shelf(), want = [];
+      await Promise.all(list.map(async ([id, v]) => {
+        if (small.has(key(id, v))) return;
+        const hit = await c?.match('photo/' + key(id, v)); if (hit) small.set(key(id, v), await hit.text()); else want.push([id, v]);
+      }));
+      for (let i = 0; i < want.length; i += 50) {
+        const part = new Map(want.slice(i, i + 50));
+        for (const r of await ask(sb.from('photos').select('item_id,thumb').in('item_id', [...part.keys()]))) await keep(r.item_id, part.get(r.item_id), r.thumb);
+      }
+    },
+    async full(id) { return (await ask(sb.from('photos').select('image').eq('item_id', id)))[0]?.image; },
+    async put(id, v, thumb, image) { await ask(sb.from('photos').upsert({ item_id: id, v, thumb, image, updated_at: new Date().toISOString() })); await keep(id, v, thumb); },
+    async remove(id) { await ask(sb.from('photos').delete().eq('item_id', id)); }
+  };
+
+  /* backups */
+  const when = t => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  async function everyRow(table, cols, order, step) {
+    const out = [];
+    for (;;) {
+      let q = sb.from(table).select(cols); for (const o of order) q = q.order(o);
+      const rows = await ask(q.range(out.length, out.length + step - 1)); out.push(...rows);
+      if (rows.length < step) return out;
+    }
+  }
+  function backups() {
+    const d = dialogFor(`<form class="bk"><h3>Backups</h3>
+      <p class="sub" id="bk-top" style="margin:0">Checking…</p>
+      <div id="bk-body" class="bk-body" hidden>
+        <label>Backup<select id="bk-pick"></select></label>
+        <p id="bk-what" style="margin:0"></p>
+        <div class="row"><button type="button" class="pri" id="bk-back">Bring back deleted</button><button type="button" id="bk-all">Restore everything</button></div>
+      </div>
+      <div class="bk-file"><b>Your own copy</b><p class="sub" style="margin:0">Download a file with everything, photos included, and keep it outside Supabase. Once a month is a good habit.</p>
+        <div class="row"><button type="button" id="bk-dl">Download a copy</button><label class="filebtn"><input type="file" id="bk-file" accept=".json,application/json"><span>Restore from a file</span></label></div></div>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button type="button" class="x">Close</button></div></form>`);
+    const $ = s => d.querySelector(s), msg = t => { $('.msg').textContent = t; };
+    let list = [], sure = false;
+    const cur = () => list.find(b => String(b.id) === $('#bk-pick').value);
+    const paint = () => {
+      const b = cur(); sure = false; $('#bk-all').textContent = 'Restore everything'; if (!b) return;
+      const same = !b.deleted && !b.changed && !b.added;
+      $('#bk-what').textContent = same ? 'Nothing has changed since this backup.'
+        : 'Since then: ' + [b.deleted && many(b.deleted, 'record') + ' deleted', b.changed && b.changed + ' changed', b.added && b.added + ' added'].filter(Boolean).join(', ') + '.';
+      $('#bk-back').disabled = !b.deleted; $('#bk-all').disabled = same;
+    };
+    const load = async () => {
+      try {
+        list = await ask(sb.rpc('list_backups')); const last = list.find(b => b.kind === 'nightly');
+        $('#bk-top').textContent = last ? `A copy is saved every night and kept for 30 days. Last one: ${when(last.taken_at)}.` : 'No backup yet. The first one is saved tonight.';
+        $('#bk-pick').innerHTML = list.map(b => `<option value="${esc(b.id)}">${esc(when(b.taken_at))}${b.kind === 'nightly' ? '' : ' (before a restore)'} · ${esc(many(b.records, 'record'))}</option>`).join('');
+        $('#bk-body').hidden = !list.length; paint();
+      } catch (e) { $('#bk-top').textContent = e.code === 'setup' ? 'Nightly backups are not set up yet. ' + e.message : e.message; }
+    };
+    const busy = async (btn, fn) => { btn.disabled = true; msg('Working…'); try { await fn(); } catch (e) { msg(e.message); } finally { btn.disabled = false; } };
+    const refresh = async () => { await Promise.all(COLLECTIONS.map(loadAll)); await load(); };
+    const restore = all => busy($(all ? '#bk-all' : '#bk-back'), async () => {
+      const r = await ask(sb.rpc('restore_backup', { p_id: cur().id, p_all: all }));
+      if (r.status !== 'ok') { await load(); return msg('That backup is no longer available. Pick another.'); }
+      await refresh();
+      msg(all ? 'Everything is back to how it was. To undo this, restore the newest "before a restore" copy.' : `Brought back ${many(r.back, 'record')}.`);
+    }).then(paint);
+    $('#bk-pick').onchange = () => { msg(''); paint(); };
+    $('#bk-back').onclick = () => restore(false);
+    $('#bk-all').onclick = () => {
+      if (!sure) { sure = true; const b = cur(); $('#bk-all').textContent = 'Yes, restore everything';
+        return msg(`This puts all gear, check-outs and lists back to ${when(b.taken_at)} for the whole team. Changes made since then are undone.`); }
+      restore(true);
+    };
+    $('#bk-dl').onclick = e => busy(e.currentTarget, async () => {
+      const docs = await everyRow('docs', 'collection,id,data', ['collection', 'id'], 1000); let ph = [], no = '';
+      try { ph = await everyRow('photos', 'item_id,v,thumb,image', ['item_id'], 20); } catch (err) { if (err.code !== 'setup') throw err; no = ' Photos are not set up yet, so none are in it.'; }
+      const day = new Date(), name = `equiption-backup-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.json`;
+      try { await downloads.save({ filename: name, data: new Blob([JSON.stringify({ app: 'Equiption', version: 1, savedAt: day.toISOString(), docs, photos: ph })], { type: 'application/json' }) }); }
+      catch (err) { if (err.code === 'declined') return msg('Download cancelled.'); throw err; }
+      msg(`Saved ${name} with ${many(docs.length, 'record')} and ${many(ph.length, 'photo')}.${no}`);
+    });
+    $('#bk-file').addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return; msg('Reading the file…');
+      try {
+        let b; try { b = JSON.parse(await f.text()); } catch { b = null; }
+        const okRow = r => r && COLLECTIONS.includes(r.collection) && typeof r.id === 'string' && isObj(r.data);
+        if (b?.app !== 'Equiption' || !Array.isArray(b.docs) || !b.docs.every(okRow)) return msg('That file is not an Equiption backup.');
+        const have = new Set((await everyRow('docs', 'collection,id', ['collection', 'id'], 1000)).map(r => r.collection + '/' + r.id));
+        const rows = b.docs.filter(r => !have.has(r.collection + '/' + r.id)).map(({ collection, id, data }) => ({ collection, id, data }));
+        for (let i = 0; i < rows.length; i += 200) await ask(sb.from('docs').upsert(rows.slice(i, i + 200), { onConflict: 'collection,id', ignoreDuplicates: true }));
+        const ph = (Array.isArray(b.photos) ? b.photos : []).filter(r => r?.item_id && r.thumb && r.image);
+        for (let i = 0; i < ph.length; i += 10) await ask(sb.from('photos').upsert(ph.slice(i, i + 10).map(({ item_id, v, thumb, image }) => ({ item_id, v, thumb, image })), { onConflict: 'item_id', ignoreDuplicates: true }));
+        await refresh();
+        msg(rows.length ? `Brought back ${many(rows.length, 'missing record')}. Existing records were left alone.` : 'Everything in that file is already here.');
+      } catch (err) { msg(err.message); }
+    });
+    load();
+  }
+
+  /* overdue reminders: notifications on this device */
+  const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const worker = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('The app is still loading. Reload it and try again.')), 8000))]);
+  async function pushSub() { if (!canPush() || !(await navigator.serviceWorker.getRegistration())) return null; return (await worker()).pushManager.getSubscription(); }
+  const savePush = sub => { const k = sub.toJSON().keys; return ask(sb.rpc('save_push', { p_endpoint: sub.endpoint, p_p256dh: k.p256dh, p_auth: k.auth })); };
+  async function sender() {
+    const { data, error } = await sb.functions.invoke('remind', { method: 'POST', body: {} });
+    if (error) {
+      if (error.name === 'FunctionsFetchError' && !navigator.onLine) throw new Error(OFFLINE_MSG);
+      throw new Error([404, 401].includes(error.context?.status) || error.name === 'FunctionsFetchError' ? EXTRA_MSG : 'The reminder sender had a problem. Try again in a minute.');
+    }
+    return data.key;
+  }
+  function reminders() {
+    const d = dialogFor(`<form><h3>Overdue reminders</h3>
+      <p style="margin:0">Get a notification on this device when something in your name is overdue, then once a day until it's back. That includes drives you sent out.</p>
+      <p id="rm-state" class="sub" style="margin:0">Checking…</p>
+      <p class="msg" role="status"></p>
+      <div class="dfoot"><button type="button" class="x">Close</button><button type="button" id="rm-test" hidden>Send a test</button><button type="button" id="rm-go" hidden></button></div></form>`);
+    const $ = s => d.querySelector(s), go = $('#rm-go'), test = $('#rm-test'), msg = t => { $('.msg').textContent = t; };
+    let on = false;
+    const paint = async () => {
+      if (!canPush()) {
+        $('#rm-state').textContent = ios && !standalone ? 'On iPhone and iPad, add Equiption to your Home Screen first (Share, then Add to Home Screen). Then open it from there and turn this on.' : "This browser can't show notifications. Try Chrome, Edge or Safari.";
+        return;
+      }
+      on = Notification.permission === 'granted' && !!(await pushSub().catch(() => null));
+      $('#rm-state').textContent = on ? 'Reminders are on for this device.' : Notification.permission === 'denied' ? 'Notifications are blocked for Equiption. Allow them in your browser or phone settings, then come back.' : 'Reminders are off on this device.';
+      go.hidden = false; go.className = on ? '' : 'pri'; go.textContent = on ? 'Turn off' : 'Turn on'; test.hidden = !on;
+    };
+    const run = async (btn, fn) => { btn.disabled = true; msg(''); try { await fn(); } catch (e) { msg(e.message); } finally { btn.disabled = false; await paint(); } };
+    const sendTest = async () => { await ask(sb.rpc('test_push', { p_endpoint: (await pushSub()).endpoint })); await sender(); };
+    go.onclick = () => run(go, async () => {
+      if (on) { const sub = await pushSub(); await ask(sb.rpc('remove_push', { p_endpoint: sub.endpoint })); await sub.unsubscribe(); return; }
+      // Asking must come first: phones only allow it straight after a tap.
+      if (await Notification.requestPermission() !== 'granted') return msg('Notifications were not allowed, so reminders stay off.');
+      msg('Turning on…');
+      const k = Uint8Array.from(atob((await sender()).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const pm = (await worker()).pushManager; await (await pm.getSubscription())?.unsubscribe();
+      const sub = await pm.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+      try { await savePush(sub); } catch (e) { await sub.unsubscribe(); throw e; }
+      await sendTest(); msg('Done. A test notification is on its way.');
+    });
+    test.onclick = () => run(test, async () => { await sendTest(); msg('Sent. It should arrive in a few seconds.'); });
+    paint();
+  }
+
   /* ---------- downloads: share sheet on phones, normal download elsewhere ---------- */
   const downloads = {
     async save({ filename, data }) {
@@ -402,7 +573,7 @@
   const desktop = { window: { print: () => new Promise(r => { window.print(); setTimeout(r, 300); }) } };
 
   window.platform = {
-    configured,
+    configured, photos, newId: rid,
     me: () => ({ id: me.id, name: shownName(), email: me.email, people: me.people, team: me.people.map(p => p.name) }),
     async use(name) {
       if (name === 'db') return ready;

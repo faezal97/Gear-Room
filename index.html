@@ -284,6 +284,35 @@ body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
 .ml-sides button{display:grid;gap:2px;align-content:start;text-align:left;white-space:normal;border-radius:18px;padding:12px 14px;font-weight:400}
 @media(max-width:600px){.ml-sides{grid-template-columns:minmax(0,1fr)}.ml-sides button{padding:9px 14px}}
 .ml-sides button[aria-pressed=true]{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+/* photos */
+.th{flex:none;width:46px;height:46px;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.th img,.phbox img{width:100%;height:100%;object-fit:cover;display:block}
+.withth{display:flex;gap:12px;align-items:flex-start}
+.chead .th{width:56px;height:56px}
+.phf{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.phbox{flex:none;width:72px;height:72px;border-radius:16px;overflow:hidden;border:1px dashed var(--mute);display:grid;place-items:center;color:var(--mute)}.phbox:has(img){border-style:solid;border-color:var(--line)}
+dialog.photo img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:14px}
+/* purchase details */
+.buy{border:1px solid var(--line);border-radius:16px;padding:0 14px}.buy summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}.buy summary::before{content:'+';font-size:20px;line-height:1}.buy[open] summary::before{content:'–'}.buy[open]{padding-bottom:14px}
+.vt{width:100%}.vt td,.vt th{padding:7px 4px}.vt td:last-child,.vt th:last-child{text-align:right}.vt tr.sum td{font-weight:800}
+/* drives */
+.use{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:5px 0 2px;min-width:70px;max-width:130px}.use i{display:block;height:100%;border-radius:99px;background:var(--mute)}.use.full i{background:var(--rec-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}.chip.low{border-color:var(--warn);color:var(--warn)}
+label.tick{display:flex;align-items:center;gap:10px}
+.lowbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 14px;padding:10px 16px;border-radius:18px;border:1px solid var(--warn)}
+.cplist{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:52vh;overflow:auto}.cplist li{border-bottom:1px solid var(--line);padding-bottom:10px}.cplist .chead{align-items:center}
+/* calendar */
+.calbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.calbar h2{margin-right:auto}.calbar input{width:auto;min-height:38px;height:38px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--glass);border:1px solid var(--edge);border-radius:18px;padding:10px 8px;min-height:250px;display:grid;gap:6px;align-content:start}
+.day.now{box-shadow:inset 0 0 0 2px var(--pri)}.day h3{margin:0 4px 4px;font-size:15px;display:flex;justify-content:space-between;gap:4px}
+.ev{display:grid;gap:1px;width:100%;min-height:0;padding:7px 9px;border-radius:12px;border:0;text-align:left;white-space:normal;font-weight:400;font-size:13px;line-height:1.35;overflow-wrap:anywhere;box-shadow:none}
+.ev b{font-size:14px}.ev.shoot{background:light-dark(#ffe0c4,#5a3517);color:light-dark(#5a2a04,#ffe3cb)}.ev.due{background:light-dark(#e3e6ea,#3a3e45);color:var(--ink)}.ev.late{background:light-dark(#3f434a,#c9ced6);color:light-dark(#fff,#1f2226)}.ev.panel{background:light-dark(#d5e4fb,#2b456e);color:light-dark(#1d3f73,#dbe8ff)}
+.ev .cl{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.keys button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+@media(max-width:900px){.cal{grid-template-columns:minmax(0,1fr)}.day{min-height:0}.day.none:not(.now){padding-block:6px;opacity:.7}.ev{padding:9px 12px;font-size:14px}.ev b{font-size:15px}}
+@media(max-width:600px){.calbar h2{flex:1 1 100%}}
+/* backups */
+.bk-body{display:grid;gap:12px}.bk-file{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}.bk-body[hidden]{display:none}
 .specs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0;font-size:15px}
 .specs dt{color:var(--mute)}.specs dd{margin:0;overflow-wrap:anywhere}
 .usebox{border-top:1px solid var(--line);padding-top:10px}
@@ -320,7 +349,7 @@ body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
    </div>
   </div>
   <div class="navrow"><div class="segsw" id="segsw" role="group" aria-label="Equipment type"><button type="button" data-seg="prod">Production</button><button type="button" data-seg="np">Non-production</button></div>
-  <nav aria-label="Sections"><a href="#inventory" data-seg="prod">Inventory</a><a href="#out" data-seg="prod">Out now<span id="t-out"></span></a><a href="#lists" data-seg="prod">Shoot lists</a><a href="#log" data-seg="prod">Log</a><a href="#drives" data-seg="np">Inventory</a><a href="#sent" data-seg="np">Out &amp; sent<span id="t-nout"></span></a><a href="#panels" data-seg="np">Editing panels</a><a href="#nplog" data-seg="np">Log</a><span class="navend"><button id="install" hidden>Install as app</button></span></nav></div>
+  <nav aria-label="Sections"><a href="#inventory" data-seg="prod">Inventory</a><a href="#out" data-seg="prod">Out now<span id="t-out"></span></a><a href="#lists" data-seg="prod">Shoot lists</a><a href="#calendar" data-seg="prod">Calendar</a><a href="#log" data-seg="prod">Log</a><a href="#drives" data-seg="np">Inventory</a><a href="#sent" data-seg="np">Out &amp; sent<span id="t-nout"></span></a><a href="#panels" data-seg="np">Editing panels</a><a href="#calendar" data-seg="np">Calendar</a><a href="#nplog" data-seg="np">Log</a><span class="navend"><button id="install" hidden>Install as app</button></span></nav></div>
  </div>
 </header>
 <p id="note" class="band note" hidden></p>
@@ -331,10 +360,11 @@ body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
  <div class="bar invbar">
   <input id="q" type="search" placeholder="Search name, tag, serial or person" aria-label="Search gear">
   <select id="fcat" aria-label="Category"><option value="">All categories</option></select>
-  <select id="fst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Out</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select>
+  <select id="fst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Out</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option><option value="warr">Warranty ending soon</option></select>
   <div class="addrow"><button id="add" class="pri">Add item</button><div class="more" id="more"><button type="button" id="more-btn" class="more-btn" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
    <div class="acct-menu more-menu" id="more-menu" role="menu" aria-label="More options" hidden>
     <button type="button" role="menuitem" id="bulk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 13v8M14 17h8"/></svg>Bulk add</button>
+    <button type="button" role="menuitem" id="value"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5C16 6 14.500 5.500 12 5.500c-2.500 0-4.500 1-4.500 3.200 0 4.300 9.500 2.300 9.500 6.600 0 2.200-2 3.200-5 3.200-2.700 0-4.500-.8-5-2.700"/></svg>Total value</button>
     <button type="button" role="menuitem" id="xl-all" class="dl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download Excel</button>
     <button type="button" role="menuitem" id="pr-inv" class="pr"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/></svg>Print</button>
     <button type="button" role="menuitem" id="csv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></svg>Copy as CSV</button>
@@ -412,15 +442,24 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
  <table id="log" class="stack"><thead><tr><th>Out</th><th>Back</th><th>Person</th><th>Shoot</th><th>Gear</th><th></th></tr></thead><tbody></tbody></table>
 </section>
 
+<section id="v-calendar" hidden>
+ <div class="calbar"><h2 id="cal-h">Calendar</h2><button type="button" class="sm" id="cal-prev" aria-label="Previous week">←</button><button type="button" class="sm" id="cal-now">This week</button><button type="button" class="sm" id="cal-next" aria-label="Next week">→</button><input type="date" id="cal-day" aria-label="Go to a date"></div>
+ <div class="keys" id="cal-keys" role="group" aria-label="Show"><button type="button" class="sm" data-k="shoot" aria-pressed="true">Shoots</button><button type="button" class="sm" data-k="due" aria-pressed="true">Due back</button><button type="button" class="sm" data-k="panel" aria-pressed="true">Editing panels</button></div>
+ <p class="sub" id="cal-note" hidden></p>
+ <div id="cal" class="cal"></div>
+</section>
+
 <!-- ===== Non-production ===== -->
 <section id="v-drives" hidden>
  <div class="bar invbar">
   <input id="nq" type="search" placeholder="Search name, label, project or person" aria-label="Search non-production items">
   <select id="nftype" aria-label="Type"><option value="">All types</option></select>
-  <select id="nfst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Checked out</option><option value="sent">Sent out</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select>
+  <select id="nfst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Checked out</option><option value="sent">Sent out</option><option value="one">Only one copy</option><option value="full">Nearly full</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option><option value="warr">Warranty ending soon</option></select>
   <div class="addrow"><button id="nadd" class="pri">Add item</button><div class="more"><button type="button" class="more-btn" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="nmore-menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
    <div class="acct-menu more-menu" id="nmore-menu" role="menu" aria-label="More options" hidden>
     <button type="button" role="menuitem" id="nbulk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 13v8M14 17h8"/></svg>Bulk add</button>
+    <button type="button" role="menuitem" id="ncopies"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>Project copies</button>
+    <button type="button" role="menuitem" id="nvalue"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5C16 6 14.500 5.500 12 5.500c-2.500 0-4.500 1-4.500 3.200 0 4.300 9.500 2.300 9.500 6.600 0 2.200-2 3.200-5 3.200-2.700 0-4.500-.8-5-2.700"/></svg>Total value</button>
     <button type="button" role="menuitem" id="nxl" class="dl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download Excel</button>
    </div></div></div>
  </div>
@@ -432,6 +471,7 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <p>Add each hard drive and SSD once. Check them out to your team, send them out to clients, and always know where each one is and what's on it.</p>
   <div class="row"><button class="pri" id="nempty-add">Add first item</button><button id="nempty-bulk">Bulk add</button></div>
  </div>
+ <div id="lowbar" class="lowbar" hidden><b id="low-t"></b><button type="button" class="sm" id="low-go">See which</button></div>
  <div id="ninvwrap" hidden>
   <p id="ncount" class="sub"></p>
   <table id="ninv" class="stack"><thead><tr><th><input type="checkbox" id="nall" aria-label="Select all shown"></th><th>Item</th><th>Label</th><th>Type</th><th>What's on it</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
@@ -467,6 +507,7 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
 
 <dialog id="dlg-item"><form id="f-item">
  <h3 id="i-title">Add item</h3>
+ <div class="phf" id="i-photo"><span class="phbox"></span><div class="row"><label class="filebtn"><input type="file" accept="image/*"><span>Add photo</span></label><button type="button" class="sm ghost" hidden>Remove photo</button></div></div>
  <label>Name<input id="i-name" required placeholder="Sony FX6 body" autocomplete="off"></label>
  <div class="g2">
   <label>Asset tag<input id="i-tag" placeholder="CAM-01" autocomplete="off"></label>
@@ -476,6 +517,12 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <label>Condition<select id="i-cond"><option value="mint">Mint</option><option value="good">Good</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
   <label>Stored in<input id="i-loc" placeholder="Shelf B / Case 2" autocomplete="off"></label>
  </div>
+ <details class="buy" id="i-buy"><summary>Purchase and warranty</summary><div class="g2">
+  <label>Price each<input id="i-price" type="number" min="0" step="any" inputmode="decimal"></label>
+  <label>Bought from<input id="i-seller" autocomplete="off"></label>
+  <label>Bought on<input id="i-bought" type="date"></label>
+  <label>Warranty ends<input id="i-warranty" type="date"></label>
+ </div></details>
  <label>Notes<textarea id="i-notes" rows="2"></textarea></label>
  <p class="msg" id="i-msg"></p>
  <div class="dfoot"><button type="button" id="i-del" class="ghost left">Delete item</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
@@ -515,16 +562,27 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
 
 <dialog id="dlg-nitem"><form id="f-nitem">
  <h3 id="n-title">Add item</h3>
+ <div class="phf" id="n-photo"><span class="phbox"></span><div class="row"><label class="filebtn"><input type="file" accept="image/*"><span>Add photo</span></label><button type="button" class="sm ghost" hidden>Remove photo</button></div></div>
  <label>Name<input id="n-name" required placeholder="Seagate Expansion" autocomplete="off"></label>
  <div class="g2" style="align-items:start">
   <label>Type<select id="n-type"></select><input id="n-type-new" hidden placeholder="New type name" aria-label="New type name" autocomplete="off"></label>
   <label>Capacity<input id="n-cap" placeholder="4 TB" autocomplete="off"></label>
+  <label>Space used<input id="n-used" placeholder="2.5 TB" autocomplete="off"></label>
   <label>Label or number<input id="n-tag" placeholder="HDD-07" autocomplete="off"></label>
   <label>Serial number<input id="n-serial" autocomplete="off"></label>
   <label>Condition<select id="n-cond"><option value="mint">Mint</option><option value="good">Good</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
   <label>Stored in<input id="n-loc" placeholder="Drawer 2" autocomplete="off"></label>
  </div>
- <label>What's on it<input id="n-contents" placeholder="Brand shoot raw footage, backup 1" autocomplete="off"></label>
+ <label>What's on it<input id="n-contents" placeholder="Raw footage and project files" autocomplete="off"></label>
+ <label>Projects on it<input id="n-projects" placeholder="Brand film, Music video" autocomplete="off"></label>
+ <p class="sub" style="margin:-6px 0 0">Separate projects with commas. Use the same project name on each drive, so Equiption can count the copies.</p>
+ <label class="tick"><input type="checkbox" id="n-cloud">These projects also have a copy somewhere else, such as the cloud</label>
+ <details class="buy" id="n-buy"><summary>Purchase and warranty</summary><div class="g2">
+  <label>Price<input id="n-price" type="number" min="0" step="any" inputmode="decimal"></label>
+  <label>Bought from<input id="n-seller" autocomplete="off"></label>
+  <label>Bought on<input id="n-bought" type="date"></label>
+  <label>Warranty ends<input id="n-warranty" type="date"></label>
+ </div></details>
  <label>Notes<textarea id="n-notes" rows="2"></textarea></label>
  <p class="msg" id="n-msg"></p>
  <div class="dfoot"><button type="button" id="n-del" class="ghost left">Delete item</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
@@ -557,6 +615,7 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
 
 <dialog id="dlg-panel"><form id="f-panel">
  <h3 id="p-title">Add editing panel</h3>
+ <div class="phf" id="p-photo"><span class="phbox"></span><div class="row"><label class="filebtn"><input type="file" accept="image/*"><span>Add photo</span></label><button type="button" class="sm ghost" hidden>Remove photo</button></div></div>
  <div class="g2">
   <label>Name<input id="p-name" required placeholder="Edit panel 1" autocomplete="off"></label>
   <label>Room or desk<input id="p-loc" autocomplete="off"></label>
@@ -568,6 +627,12 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <label>Condition<select id="p-cond"><option value="good">Working</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
  </div>
  <label>Software<input id="p-soft" placeholder="Premiere Pro, DaVinci Resolve" autocomplete="off"></label>
+ <details class="buy" id="p-buy"><summary>Purchase and warranty</summary><div class="g2">
+  <label>Price<input id="p-price" type="number" min="0" step="any" inputmode="decimal"></label>
+  <label>Bought from<input id="p-seller" autocomplete="off"></label>
+  <label>Bought on<input id="p-bought" type="date"></label>
+  <label>Warranty ends<input id="p-warranty" type="date"></label>
+ </div></details>
  <label>Notes<textarea id="p-notes" rows="2"></textarea></label>
  <p class="msg" id="p-msg"></p>
  <div class="dfoot"><button type="button" id="p-del" class="ghost left">Delete panel</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
@@ -600,7 +665,7 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['Camera','Lens','Lighting','Grip','Audio','Monitor','Power','Media','Cables','Support','Accessories'];
-const PV=['inventory','out','lists','log'],NV=['drives','sent','panels','nplog'],VIEWS=[...PV,...NV];
+const PV=['inventory','out','lists','log'],NV=['drives','sent','panels','nplog'],VIEWS=[...PV,...NV,'calendar'];
 const S={items:new Map(),cos:new Map(),lists:new Map(),nitems:new Map(),ncos:new Map(),nsel:new Set(),seg:'prod',sel:new Set(),cur:null,coItems:[],ready:{},loaded:false};
 let db=null;
 
@@ -636,7 +701,7 @@ function setOpts(sel,pairs,first){const h=(first!=null?`<option value="">${esc(f
  if(sel.dataset.h===h)return;const v=sel.value;sel.innerHTML=h;sel.dataset.h=h;if([...sel.options].some(o=>o.value===v))sel.value=v}
 function setList(dl,vals){const h=vals.map(v=>`<option value="${esc(v)}">`).join('');if(dl.dataset.h!==h){dl.innerHTML=h;dl.dataset.h=h}}
 
-function match(fs,d,h){if(!fs)return true;if(fs==='out')return !!h;if(h)return false;
+function match(fs,d,h){if(!fs)return true;if(fs==='warr')return warrSoon(d);if(fs==='out')return !!h;if(h)return false;
  if(fs==='in')return !['repair','retired'].includes(d.condition);return d.condition===fs}
 function badge(d,h){
  if(h){const od=h.c.dueAt&&h.c.dueAt<Date.now();return `<span class="badge b-out">${od?'Overdue':'Out'}</span><div class="sub">${esc(h.c.person)}${h.c.shoot?' · '+esc(h.c.shoot):''}<br>since ${esc(fmt(h.c.outAt))}</div>`}
@@ -645,8 +710,60 @@ function badge(d,h){
  return '<span class="badge b-in">Available</span>'+(d.condition==='attn'?'<div class="warn">Needs attention</div>':'')}
 function conflict(d,h){if(h)return `<span class="badge b-out">With ${esc(h.c.person)}</span>`;if(d.condition==='repair')return '<span class="badge b-rep">In repair</span>';if(d.condition==='retired')return '<span class="badge b-ret">Retired</span>';if(d.condition==='attn')return '<span class="badge b-rep">Check</span>';return ''}
 
+/* ---------- photos ---------- */
+const PH=window.platform?.photos,phWant=new Map();let phT,phPause=0;
+// A small photo button. Pictures that aren't on this device yet are fetched together, then filled in.
+function thumb(id,d){if(!d?.photo||!PH)return '';const src=PH.get(id,d.photo);
+ if(!src&&Date.now()>phPause){phWant.set(id,d.photo);clearTimeout(phT);phT=setTimeout(async()=>{const l=[...phWant];phWant.clear();
+  try{await PH.load(l)}catch{phPause=Date.now()+30000}
+  for(const [i,v] of l){const u=PH.get(i,v);if(u)for(const b of document.querySelectorAll(`[data-photo="${CSS.escape(i)}"]`)){const m=new Image();m.src=u;m.alt='';b.replaceChildren(m)}}},40)}
+ return `<button type="button" class="th" data-photo="${esc(id)}" aria-label="Show photo of ${esc(d.name)}">${src?`<img src="${esc(src)}" alt="">`:''}</button>`}
+document.addEventListener('click',async e=>{const id=e.target.closest('[data-photo]')?.dataset.photo;if(!id)return;
+ const d=S.items.get(id)||S.nitems.get(id);if(!d)return;const w=document.createElement('dialog');w.className='photo';
+ w.innerHTML=`<form method="dialog"><h3>${esc(label(d))}</h3><p class="sub" role="status" style="margin:0">Loading the photo…</p><div class="dfoot"><button class="pri">Close</button></div></form>`;
+ document.body.append(w);w.addEventListener('close',()=>w.remove());w.showModal();const t=w.querySelector('p');
+ try{const src=await PH.full(id);if(!src){t.textContent='This photo is no longer available.';return}const m=new Image();m.alt=`Photo of ${d.name}`;m.src=src;t.replaceWith(m)}catch(x){t.textContent=x.message}});
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That file is not a picture this browser can open.'))};
+ im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight,draw=(w,h,sx,sy,sw,sh,q)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,sx,sy,sw,sh,0,0,w,h);return c.toDataURL('image/jpeg',q)};
+  const m=Math.min(W,H),small=draw(160,160,(W-m)/2,(H-m)/2,m,m,.72);let side=1280,q=.8,big;
+  do{const k=Math.min(1,side/Math.max(W,H));big=draw(Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k)),0,0,W,H,q);side*=.8;q-=.05}while(big.length>850000&&side>300);
+  URL.revokeObjectURL(u);ok({small,big})};im.src=u})}
+function photoField(k){const box=$(`#${k}-photo`),frame=box.querySelector('.phbox'),inp=box.querySelector('input'),lab=box.querySelector('.filebtn span'),rm=box.querySelector('button'),msg=$(`#${k}-msg`);let cur=null,next;  // next: undefined = unchanged, null = remove
+ const paint=src=>{frame.innerHTML=src?`<img src="${esc(src)}" alt="">`:'No photo';frame.style.fontSize='12px';lab.textContent=src||(cur&&next===undefined)?'Change photo':'Add photo';rm.hidden=next===undefined?!cur:next===null};
+ inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;msg.textContent='';try{next=await shrink(f);paint(next.small)}catch(e){msg.textContent=e.message}});
+ rm.onclick=()=>{next=cur?null:undefined;paint()};
+ return {reset(id,d){cur=d?.photo||null;next=undefined;paint(cur&&PH?.get(id,cur));if(cur&&!PH?.get(id,cur)){const v=cur;PH?.load([[id,v]]).then(()=>{if(cur===v&&next===undefined)paint(PH.get(id,v))}).catch(()=>{})}},
+  async commit(id){if(next===undefined)return{};if(next===null)return{photo:null};const v=Date.now();await PH.put(id,v,next.small,next.big);return{photo:v}}}}
+const PF_={i:photoField('i'),n:photoField('n'),p:photoField('p')};
+// Saves a new or edited item with its photo. The photo goes first, so an item never points at a missing one.
+async function saveItem(k,id,data){if(!db){toast('Not connected to the shared database yet.');return false}
+ const btn=$(`#${k}-msg`).closest('form').querySelector('.dfoot .pri');if(btn.disabled)return false;btn.disabled=true;
+ try{const to=id||window.platform.newId();let ph;try{ph=await PF_[k].commit(to)}catch(e){$(`#${k}-msg`).textContent='Photo not saved. '+e.message;return false}
+  const ok=await save(()=>id?db.doc('items/'+id).update({...data,...ph}):db.doc('items/'+to).set({...data,...ph,createdAt:Date.now()}));
+  if(ok&&ph.photo===null)PH.remove(to).catch(()=>{});return ok}finally{btn.disabled=false}}
+
+/* ---------- purchase details ---------- */
+const dayPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const warrSoon=d=>!!d.warranty&&d.condition!=='retired'&&d.warranty>=today()&&d.warranty<=dayPlus(60);
+const warrNote=d=>warrSoon(d)?`<div class="warn">Warranty ends ${esc(fmtDay(d.warranty))}</div>`:'';
+const worth=d=>d.condition==='retired'?0:(+d.price||0)*(d.qty||1),money=n=>n.toLocaleString([],{maximumFractionDigits:2});
+const sumText=ds=>{const t=ds.reduce((a,d)=>a+worth(d),0);return t?` · worth ${money(t)}`:''};
+const BUY=['price','seller','bought','warranty'];
+function buyFill(k,d){for(const f of BUY)$(`#${k}-${f}`).value=d[f]??'';$(`#${k}-buy`).open=BUY.some(f=>d[f]!=null&&d[f]!=='')}
+const buyRead=k=>{const v=f=>$(`#${k}-${f}`).value.trim();return{price:v('price')===''?null:Math.max(0,+v('price')||0),seller:v('seller'),bought:v('bought'),warranty:v('warranty')}};
+const BUY_H=['Price','Bought from','Bought on','Warranty ends'],buyCells=d=>[d.price??'',d.seller||'',d.bought||'',d.warranty||''];
+function valueGroups(){const by=(l,f)=>{const m=new Map();for(const d of l){if(d.condition==='retired')continue;const k=f(d);m.set(k,(m.get(k)||0)+worth(d))}return [...m]};
+ return [['Production',by([...S.items.values()].sort(cmp),d=>d.category||'Other')],['Non-production',[...by(nthings().map(x=>x[1]),d=>d.category||'Other'),...by(npanels().map(x=>x[1]),()=>'Editing panels')]]]}
+function openValue(){const all=[...S.items.values(),...S.nitems.values()].filter(d=>d.condition!=='retired'),none=all.filter(d=>d.price==null).length,soon=all.filter(warrSoon).sort((a,b)=>a.warranty.localeCompare(b.warranty)),d=document.createElement('dialog');
+ d.innerHTML=`<form method="dialog"><h3>Total value</h3><table class="vt"><tbody>${valueGroups().map(([n,g])=>`<tr class="sum"><td>${n}</td><td>${money(g.reduce((a,x)=>a+x[1],0))}</td></tr>`+g.filter(x=>x[1]).map(([c,v])=>`<tr><td class="sub">${esc(c)}</td><td class="sub">${money(v)}</td></tr>`).join('')).join('')}<tr class="sum"><td>Everything</td><td>${money(all.reduce((a,x)=>a+worth(x),0))}</td></tr></tbody></table>
+  <p class="sub" style="margin:0">Based on the prices you entered, not counting retired items.${none?` ${none} item${none===1?' has':'s have'} no price yet.`:''} The Excel download has the full list for insurance.</p>
+  ${soon.length?`<div><b>Warranty ending in the next 60 days</b>${soon.map(x=>`<div class="sub">${esc(label(x))}: ${esc(fmtDay(x.warranty))}</div>`).join('')}</div>`:''}<div class="dfoot"><button class="pri">Close</button></div></form>`;
+ document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
+$('#value').onclick=$('#nvalue').onclick=openValue;
+
 /* ---------- render ---------- */
-function render(){rStats();rInv();rOut();rLists();rLog();rData();rNp()}
+function render(){rStats();rInv();rOut();rLists();rLog();rData();rNp();rCal()}
 function rStats(){
  const nact=[...S.ncos.values()].filter(c=>c.kind!=='panel'&&isActive(c));$('#t-nout').textContent=nact.length||'';
  $('#s-items-l').textContent='items';$('#s-out-l').textContent=S.seg==='np'?'out or sent':'out now';$('#s-lists-l').textContent=S.seg==='np'?'panels free':'shoot lists';
@@ -671,8 +788,8 @@ function rInv(){
  ).sort((a,b)=>cmp(a.d,b.d));
  $('#empty').hidden=!(S.loaded&&!S.items.size);$('#invwrap').hidden=!S.items.size;
  S.shown=rows.map(r=>r.id);
- $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><div class="rowacts"><button class="sm tolist" aria-label="Add ${esc(d.name)} to a shoot list">Add to shoot list</button><button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
- $('#count').textContent=`${rows.length} of ${S.items.size} items`;
+ $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><div class="rowacts"><button class="sm tolist" aria-label="Add ${esc(d.name)} to a shoot list">Add to shoot list</button><button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
+ $('#count').textContent=`${rows.length} of ${S.items.size} items${sumText(rows.map(r=>r.d))}`;
  $('#all').checked=rows.length>0&&rows.every(r=>S.sel.has(r.id));
  rSel();
 }
@@ -727,9 +844,10 @@ function rLists(){
 /* ---------- routing ---------- */
 const lastView={prod:'inventory',np:'drives'};
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'inventory';
- S.seg=NV.includes(v)?'np':'prod';lastView[S.seg]=v;
+ if(v!=='calendar'){S.seg=NV.includes(v)?'np':'prod';lastView[S.seg]=v}  // the calendar covers both sides
  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
  for(const a of document.querySelectorAll('nav a')){a.hidden=a.dataset.seg!==S.seg;if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(v==='calendar')rCal();
  for(const b of $('#segsw').children)b.setAttribute('aria-pressed',String(b.dataset.seg===S.seg));
  rStats()}
 $('#segsw').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(b)location.hash=lastView[b.dataset.seg]});
@@ -749,16 +867,16 @@ $('#i-cat-sel').addEventListener('change',e=>{const inp=$('#i-cat');
 function openItem(id){editId=id||null;const d=id?S.items.get(id):{category:$('#fcat').value||'',qty:1,condition:'good'};
  $('#i-title').textContent=id?'Edit item':'Add item';$('#i-del').hidden=!id;$('#i-msg').textContent='';
  $('#i-name').value=d.name||'';$('#i-tag').value=d.tag||'';fillCat(d.category||'');$('#i-serial').value=d.serial||'';
- $('#i-qty').value=d.qty||1;$('#i-cond').value=d.condition||'good';$('#i-loc').value=d.location||'';$('#i-notes').value=d.notes||'';
+ $('#i-qty').value=d.qty||1;$('#i-cond').value=d.condition||'good';$('#i-loc').value=d.location||'';$('#i-notes').value=d.notes||'';PF_.i.reset(id,d);buyFill('i',d);
  $('#dlg-item').showModal();$('#i-name').focus()}
 $('#f-item').addEventListener('submit',async e=>{e.preventDefault();
  const v=k=>$('#i-'+k).value.trim();
  let cat=v('cat');const known=allCats().concat(CATS).find(c=>c.toLowerCase()===cat.toLowerCase());if(known)cat=known;
- const data={name:v('name'),tag:v('tag'),category:cat||'Other',serial:v('serial'),qty:Math.max(1,parseInt(v('qty'))||1),condition:$('#i-cond').value,location:v('loc'),notes:v('notes'),updatedAt:Date.now()};
+ const data={name:v('name'),tag:v('tag'),category:cat||'Other',serial:v('serial'),qty:Math.max(1,parseInt(v('qty'))||1),condition:$('#i-cond').value,location:v('loc'),notes:v('notes'),...buyRead('i'),updatedAt:Date.now()};
  if(!data.name){$('#i-msg').textContent='Give the item a name.';return}
  if(data.tag){const dup=[...S.items].find(([id,d])=>id!==editId&&d.tag&&d.tag.toLowerCase()===data.tag.toLowerCase());if(dup){$('#i-msg').textContent=`Tag ${data.tag} is already used by ${dup[1].name}.`;return}}
  const id=editId;
- const ok=await save(()=>id?db.doc('items/'+id).update(data):db.collection('items').add({...data,createdAt:Date.now()}));
+ const ok=await saveItem('i',id,data);
  if(ok){$('#dlg-item').close();toast(id?'Saved':`Added ${data.name}`)}});
 $('#i-del').addEventListener('click',async()=>{const id=editId,old={...S.items.get(id)},h=holders().get(id);
  if(h&&!$('#i-del').dataset.sure){$('#i-msg').textContent=`${old.name} is out with ${h.c.person}. Press Delete again to remove it anyway.`;$('#i-del').dataset.sure=1;return}
@@ -952,18 +1070,19 @@ async function shootPdf(l){
  return d.output('blob')}
 
 const dt=ms=>ms?new Date(ms):'';
-function invRows(){const H=holders();return [['Item','Tag','Category','Serial','Qty','Condition','Stored in','Status','With','Shoot','Out since','Due back','Notes'],
- ...[...S.items].sort((a,b)=>cmp(a[1],b[1])).map(([id,d])=>{const h=H.get(id);return [d.name||'',d.tag||'',d.category||'',d.serial||'',d.qty||1,COND[d.condition]||'Good',d.location||'',h?'Out':'In',h?h.c.person:'',h?h.c.shoot||'':'',h?dt(h.c.outAt):'',h?dt(h.c.dueAt):'',d.notes||'']})]}
+function invRows(){const H=holders();return [['Item','Tag','Category','Serial','Qty','Condition','Stored in','Status','With','Shoot','Out since','Due back','Notes',...BUY_H],
+ ...[...S.items].sort((a,b)=>cmp(a[1],b[1])).map(([id,d])=>{const h=H.get(id);return [d.name||'',d.tag||'',d.category||'',d.serial||'',d.qty||1,COND[d.condition]||'Good',d.location||'',h?'Out':'In',h?h.c.person:'',h?h.c.shoot||'':'',h?dt(h.c.outAt):'',h?dt(h.c.dueAt):'',d.notes||'',...buyCells(d)]})]}
 function logRows(list){const out=[['Out','Back','Person','Shoot','Item','Tag','Due back','Notes']];
  for(const [,c] of list){const r=c.returned||{};for(const i of c.itemIds||[])out.push([dt(c.outAt),r[i]?dt(r[i]):'Still out',c.person||'',c.shoot||'',S.items.get(i)?.name||c.itemNames?.[i]||'Removed item',S.items.get(i)?.tag||'',dt(c.dueAt),c.notes||''])}return out}
+const valueRows=()=>{const g=valueGroups();return [['Side','Category','Value'],...g.flatMap(([n,l])=>l.map(([c,v])=>[n,c,v])),['Total','',g.flatMap(x=>x[1]).reduce((a,x)=>a+x[1],0)]]};
 function listRows(){const out=[['Shoot list','Date','Location','Category','Item','Tag','Serial','Packed']];
  for(const [,l] of [...S.lists].sort((a,b)=>String(b[1].date||'').localeCompare(a[1].date||''))){const {groups}=listGroups(l),pk=l.packed||{};
   for(const [c,a] of groups)for(const i of a){const d=S.items.get(i);out.push([l.name||'',l.date||'',l.location||'',c,d.name||'',d.tag||'',d.serial||'',pk[i]?'Yes':''])}}return out}
 async function workbook(sheets){await need('xlsx');const X=window.XLSX,wb=X.utils.book_new();
  for(const [n,rows,w] of sheets){const ws=X.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'yyyy-mm-dd hh:mm'});ws['!cols']=w.map(c=>({wch:c}));X.utils.book_append_sheet(wb,ws,n)}
  return new Blob([X.write(wb,{bookType:'xlsx',type:'array'})])}
-const W_INV=[10,30,14,16,5,16,16,8,18,20,17,17,30],W_LOG=[17,17,18,22,10,32,17,30];
-$('#xl-all').onclick=e=>offer(e.currentTarget,`equiption-${today()}.xlsx`,()=>workbook([['Inventory',invRows(),W_INV],['Out now',logRows([...S.cos].filter(([,c])=>isActive(c))),W_LOG],['Log',logRows([...S.cos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))),W_LOG],['Shoot lists',listRows(),[26,12,20,14,10,32,16,8]]]));
+const W_INV=[30,10,14,16,5,16,16,8,18,20,17,17,30,12,18,12,13],W_VAL=[18,22,14],W_LOG=[17,17,18,22,10,32,17,30];
+$('#xl-all').onclick=e=>offer(e.currentTarget,`equiption-${today()}.xlsx`,()=>workbook([['Inventory',invRows(),W_INV],['Out now',logRows([...S.cos].filter(([,c])=>isActive(c))),W_LOG],['Log',logRows([...S.cos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))),W_LOG],['Shoot lists',listRows(),[26,12,20,14,10,32,16,8]],['Value',valueRows(),W_VAL]]));
 $('#xl-log').onclick=e=>offer(e.currentTarget,`gear-log-${$('#l-day').value||today()}.xlsx`,()=>workbook([['Log',logRows(logFiltered()),W_LOG]]));
 $('#ed-pdf').onclick=e=>{const l=S.lists.get(S.cur);if(l)offer(e.currentTarget,`${fslug(l.name)}${l.date?'-'+l.date:''}.pdf`,()=>shootPdf(l))};
 
@@ -1001,6 +1120,17 @@ const ncmp=(a,b)=>typeIdx(a.category)-typeIdx(b.category)||String(a.category||''
 const nthings=()=>[...S.nitems].filter(([,d])=>d.kind!=='panel').sort((a,b)=>ncmp(a[1],b[1]));
 const npanels=()=>[...S.nitems].filter(([,d])=>d.kind==='panel').sort((a,b)=>String(a[1].name||'').localeCompare(b[1].name||'',undefined,{numeric:true}));
 const nTypes=()=>[...new Set(nthings().map(([,d])=>d.category).filter(Boolean))].sort((a,b)=>typeIdx(a)-typeIdx(b)||a.localeCompare(b));
+const GB={tb:1000,t:1000,gb:1,g:1,mb:.001,m:.001};
+const toGB=(t,unit)=>{const m=/^\s*([\d,]*\.?\d+)\s*(tb|t|gb|g|mb|m)?\s*$/i.exec(t||'');return m?+m[1].replace(/,/g,'')*GB[(m[2]||unit||'gb').toLowerCase()]:null};
+const unitOf=t=>/(tb|gb|mb)\s*$/i.exec(t||'')?.[1];
+// How full a drive is, from 0 to 1. Null when the size or the used space isn't known.
+const fullness=d=>{const cap=toGB(d.capacity),u=toGB(d.used,unitOf(d.capacity));return cap&&u!=null?Math.min(1,u/cap):null};
+// Every project on the drives, with where its copies are. Broken, retired and sent-out drives don't count as safe copies.
+function copies(){const H=holders(S.ncos),m=new Map();
+ for(const [id,d] of nthings())for(const p of d.projects||[]){const k=p.toLowerCase(),e=m.get(k)||{name:p,on:[],elsewhere:false};m.set(k,e);
+  const why=H.get(id)?.c.kind==='sent'?'sent out':d.condition==='repair'?'in repair':d.condition==='retired'?'retired':'';e.on.push({d,why});if(d.cloud)e.elsewhere=true}
+ for(const e of m.values())e.n=e.on.filter(x=>!x.why).length+(e.elsewhere?1:0);return m}
+const copyText_=n=>n===0?'no safe copy':n===1?'only one copy':`${n} copies`;
 const isLate=c=>!!c.dueAt&&c.dueAt<Date.now();
 const myName=()=>window.platform?.me?.().name||lsGet('gr-person')||'';
 const copyOf=o=>JSON.parse(JSON.stringify(o));
@@ -1012,16 +1142,23 @@ function rNp(){rNinv();rNout();rPanels();rNlog();setList($('#recips'),[...new Se
 
 function nBadge(d,h){if(!h)return badge(d);const c=h.c,sent=c.kind==='sent';
  return `<span class="badge ${isLate(c)?'b-out':sent?'b-sent':'b-out'}">${isLate(c)?(sent?'Sent out, overdue':'Overdue'):KIND[c.kind]}</span><div class="sub">${sent?'to ':''}${esc(c.person)}${c.shoot?' · '+esc(c.shoot):''}<br>since ${esc(fmt(c.outAt))}</div>`}
+function useBar(d){const f=fullness(d);if(f==null)return d.capacity||d.used?`<div class="sub">${esc(d.capacity||d.used+' used')}</div>`:'';
+ return `<div class="use${f>=.9?' full':''}" role="img" aria-label="${Math.round(f*100)}% full"><i style="width:${Math.max(3,f*100)}%"></i></div><div class="sub">${esc(d.used)} of ${esc(d.capacity)}</div>`}
+function openCopies(){const l=[...copies().values()].sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name)),d=document.createElement('dialog');
+ d.innerHTML=`<form method="dialog"><h3>Project copies</h3><p class="sub" style="margin:0">Two copies on separate drives is the safe minimum. Drives that are sent out, in repair or retired don't count.</p>${l.length?`<ul class="cplist">${l.map(e=>`<li><div class="chead"><b>${esc(e.name)}</b><span class="chip${e.n<2?' low':''}">${copyText_(e.n)}</span></div><div class="sub">${e.on.map(x=>esc(label(x.d))+(x.why?` (${x.why})`:'')).join(', ')}${e.elsewhere?', plus a copy elsewhere':''}</div></li>`).join('')}</ul>`:'<p>No projects yet. Edit a drive and fill in “Projects on it”.</p>'}<div class="dfoot"><button class="pri">Close</button></div></form>`;
+ document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
+$('#ncopies').onclick=$('#low-go').onclick=openCopies;
 function rNinv(){
- const H=holders(S.ncos),q=$('#nq').value.trim().toLowerCase(),fs=$('#nfst').value,all=nthings();
+ const H=holders(S.ncos),C=copies(),low=d=>(d.projects||[]).some(p=>C.get(p.toLowerCase())?.n<2),q=$('#nq').value.trim().toLowerCase(),fs=$('#nfst').value,all=nthings();
  setOpts($('#nftype'),nTypes().map(c=>[c,c]),'All types');const ft=$('#nftype').value;
  for(const id of [...S.nsel])if(!S.nitems.has(id))S.nsel.delete(id);
  const rows=all.map(([id,d])=>({id,d,h:H.get(id)})).filter(({d,h})=>(!ft||d.category===ft)
-  &&(fs==='out'||fs==='sent'?h?.c.kind===fs:match(fs,d,h))
-  &&(!q||[d.name,d.tag,d.serial,d.category,d.capacity,d.contents,d.location,d.notes,h?.c.person,h?.c.shoot,h?.c.tracking].join(' ').toLowerCase().includes(q)));
+  &&(fs==='out'||fs==='sent'?h?.c.kind===fs:fs==='one'?low(d):fs==='full'?fullness(d)>=.9:match(fs,d,h))
+  &&(!q||[d.name,d.tag,d.serial,d.category,d.capacity,d.contents,...(d.projects||[]),d.location,d.notes,h?.c.person,h?.c.shoot,h?.c.tracking].join(' ').toLowerCase().includes(q)));
  $('#nempty').hidden=!(S.loaded&&!all.length);$('#ninvwrap').hidden=!all.length;S.nshown=rows.map(r=>r.id);
- $('#ninv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.nsel.has(id)?' checked':''}></td><td><b>${esc(d.name)}</b>${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}${d.capacity?`<div class="sub">${esc(d.capacity)}</div>`:''}</td><td>${esc(d.contents)}</td><td>${nBadge(d,h)}</td><td><div class="rowacts">${h?'<button class="sm back">Mark back</button>':d.condition==='retired'?'':'<button class="sm mout">Check out</button><button class="sm msent">Send out</button>'}<button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="6" class="sub">Nothing matches these filters.</td></tr>';
- $('#ncount').textContent=`${rows.length} of ${all.length} items`;$('#nall').checked=rows.length>0&&rows.every(r=>S.nsel.has(r.id));rNsel()}
+ $('#ninv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.nsel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}${useBar(d)}</td><td>${esc(d.contents)}${d.projects?.length?`<div class="chips">${d.projects.map(p=>{const n=C.get(p.toLowerCase()).n;return `<span class="chip${n<2?' low':''}">${esc(p)} · ${copyText_(n)}</span>`}).join('')}</div>`:''}</td><td>${nBadge(d,h)}</td><td><div class="rowacts">${h?'<button class="sm back">Mark back</button>':d.condition==='retired'?'':'<button class="sm mout">Check out</button><button class="sm msent">Send out</button>'}<button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="6" class="sub">Nothing matches these filters.</td></tr>';
+ $('#ncount').textContent=`${rows.length} of ${all.length} items${sumText(rows.map(r=>r.d))}`;
+ const few=[...C.values()].filter(e=>e.n<2).length;$('#lowbar').hidden=!few;$('#low-t').textContent=`${few} project${few===1?' has':'s have'} fewer than two safe copies`;$('#nall').checked=rows.length>0&&rows.every(r=>S.nsel.has(r.id));rNsel()}
 function rNsel(){$('#nselbar').hidden=!S.nsel.size;$('#nseln').textContent=`${S.nsel.size} selected`}
 
 let nkind='';
@@ -1038,7 +1175,7 @@ const SPECS=[['cpu','Processor'],['gpu','Graphics'],['ram','Memory'],['disk','St
 function rPanels(){const H=holders(S.ncos),ps=npanels();
  $('#pcards').innerHTML=ps.map(([id,d])=>{const h=H.get(id),c=h?.c,late=c&&isLate(c),sp=SPECS.filter(([k])=>d[k]);
   const b=c?`<span class="badge b-out">${late?'Over time':'In use'}</span>`:d.condition==='repair'?'<span class="badge b-rep">In repair</span>':d.condition==='retired'?'<span class="badge b-ret">Retired</span>':'<span class="badge b-in">Free</span>';
-  return `<article class="card${late?' over':''}" data-id="${esc(id)}"><div class="chead"><div><h3>${esc(d.name)}</h3>${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</div>${b}</div>
+  return `<article class="card${late?' over':''}" data-id="${esc(id)}"><div class="chead"><div class="withth">${thumb(id,d)}<div><h3>${esc(d.name)}</h3>${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</div></div>${b}</div>${warrNote(d)}
   ${d.condition==='attn'?'<div class="warn">Needs attention</div>':''}${sp.length?`<dl class="specs">${sp.map(([k,l])=>`<dt>${l}</dt><dd>${esc(d[k])}</dd>`).join('')}</dl>`:''}${d.notes?`<div class="sub">${esc(d.notes)}</div>`:''}
   ${c?`<div class="usebox"><b>${esc(c.person)}</b>${c.shoot?' · '+esc(c.shoot):''}<div class="sub">Since ${esc(fmt(c.outAt))}${c.dueAt?`<br>Until ${esc(fmt(c.dueAt))}`:''}</div></div>`:''}
   <div class="row">${c?'<button class="pri pfree">Free up</button>':['repair','retired'].includes(d.condition)?'':'<button class="rec puse">Start using</button>'}<button class="pedit">Edit</button></div></article>`}).join('')
@@ -1070,17 +1207,22 @@ function openNitem(id){nid=id||null;const d=id?S.nitems.get(id):{category:$('#nf
  const ts=[...new Set([...TYPES,...nTypes(),d.category||'HDD'])];
  $('#n-type').innerHTML=ts.map(t=>`<option>${esc(t)}</option>`).join('')+`<option value="${NEWCAT}">+ Add new type…</option>`;$('#n-type').value=d.category||'HDD';
  $('#n-type-new').hidden=true;$('#n-type-new').value='';
- for(const [k,f] of [['name','name'],['cap','capacity'],['tag','tag'],['serial','serial'],['loc','location'],['contents','contents'],['notes','notes']])$('#n-'+k).value=d[f]||'';
+ for(const [k,f] of [['name','name'],['cap','capacity'],['tag','tag'],['serial','serial'],['loc','location'],['contents','contents'],['used','used'],['notes','notes']])$('#n-'+k).value=d[f]||'';
+ $('#n-projects').value=(d.projects||[]).join(', ');$('#n-cloud').checked=!!d.cloud;PF_.n.reset(id,d);buyFill('n',d);
  $('#n-cond').value=d.condition||'good';$('#dlg-nitem').showModal();$('#n-name').focus()}
 $('#n-type').addEventListener('change',e=>{const n=e.target.value===NEWCAT;$('#n-type-new').hidden=!n;if(n)$('#n-type-new').focus()});
 $('#f-nitem').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$('#n-'+k).value.trim(),id=nid;
  let type=$('#n-type').value;if(type===NEWCAT){type=v('type-new');if(!type){$('#n-msg').textContent='Type a name for the new type.';return}
   type=[...TYPES,...nTypes()].find(t=>t.toLowerCase()===type.toLowerCase())||type}
- const data={seg:'np',kind:'item',name:v('name'),category:type,capacity:v('cap'),tag:v('tag'),serial:v('serial'),condition:$('#n-cond').value,location:v('loc'),contents:v('contents'),notes:v('notes'),updatedAt:Date.now()};
+ const data={seg:'np',kind:'item',name:v('name'),category:type,capacity:v('cap'),tag:v('tag'),serial:v('serial'),condition:$('#n-cond').value,location:v('loc'),contents:v('contents'),used:v('used'),projects:[...new Map(v('projects').split(',').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).reverse().map(x=>[x.toLowerCase(),x])).values()].reverse(),cloud:$('#n-cloud').checked,notes:v('notes'),...buyRead('n'),updatedAt:Date.now()};
  if(!data.name){$('#n-msg').textContent='Give the item a name.';return}
+ if(data.used){const cap=toGB(data.capacity),u=toGB(data.used,unitOf(data.capacity));
+  if(u==null){$('#n-msg').textContent='Type the space used as a size, like 2.5 TB or 800 GB.';return}
+  if(!unitOf(data.used)&&!/[tgm]$/i.test(data.used))data.used+=' '+(unitOf(data.capacity)||'GB').toUpperCase();
+  if(cap&&u>cap){$('#n-msg').textContent=`Space used is more than the drive holds (${data.capacity}).`;return}}
  const dup=data.tag&&[...S.nitems].find(([i,d])=>i!==id&&d.tag&&d.tag.toLowerCase()===data.tag.toLowerCase());
  if(dup){$('#n-msg').textContent=`${data.tag} is already used by ${dup[1].name}.`;return}
- if(await save(()=>id?db.doc('items/'+id).update(data):db.collection('items').add({...data,createdAt:Date.now()}))){$('#dlg-nitem').close();toast(id?'Saved':`Added ${data.name}`)}});
+ if(await saveItem('n',id,data)){$('#dlg-nitem').close();toast(id?'Saved':`Added ${data.name}`)}});
 function delButton(btn,msg,dlg,getId){
  btn.addEventListener('click',async()=>{const id=getId(),old={...S.nitems.get(id)},h=holders(S.ncos).get(id);
   if(h&&!btn.dataset.sure){msg.textContent=`${old.name} is with ${h.c.person}. Press Delete again to remove it anyway.`;btn.dataset.sure=1;return}
@@ -1129,12 +1271,12 @@ $('#f-mv').addEventListener('submit',async e=>{e.preventDefault();const m=$('#m-
 /* editing panels */
 let pid=null,uid=null;const PF=['name','cpu','gpu','ram','disk','mon','soft','notes'];
 function openPanel(id){pid=id||null;const d=id?S.nitems.get(id):{};$('#p-title').textContent=id?'Edit panel':'Add editing panel';$('#p-del').hidden=!id;$('#p-msg').textContent='';
- for(const k of PF)$('#p-'+k).value=d[k]||'';$('#p-loc').value=d.location||'';$('#p-cond').value=d.condition||'good';$('#dlg-panel').showModal();$('#p-name').focus()}
+ for(const k of PF)$('#p-'+k).value=d[k]||'';$('#p-loc').value=d.location||'';$('#p-cond').value=d.condition||'good';PF_.p.reset(id,d);buyFill('p',d);$('#dlg-panel').showModal();$('#p-name').focus()}
 $('#f-panel').addEventListener('submit',async e=>{e.preventDefault();const id=pid,data={seg:'np',kind:'panel',location:$('#p-loc').value.trim(),condition:$('#p-cond').value,updatedAt:Date.now()};
- for(const k of PF)data[k]=$('#p-'+k).value.trim();
+ for(const k of PF)data[k]=$('#p-'+k).value.trim();Object.assign(data,buyRead('p'));
  if(!data.name){$('#p-msg').textContent='Give the panel a name.';return}
  if(npanels().some(([i,d])=>i!==id&&d.name.toLowerCase()===data.name.toLowerCase())){$('#p-msg').textContent='There is already a panel with that name.';return}
- if(await save(()=>id?db.doc('items/'+id).update(data):db.collection('items').add({...data,createdAt:Date.now()}))){$('#dlg-panel').close();toast(id?'Saved':`Added ${data.name}`)}});
+ if(await saveItem('p',id,data)){$('#dlg-panel').close();toast(id?'Saved':`Added ${data.name}`)}});
 delButton($('#p-del'),$('#p-msg'),$('#dlg-panel'),()=>pid);
 $('#f-use').addEventListener('submit',async e=>{e.preventDefault();const m=$('#u-msg'),id=uid,person=$('#u-person').value.trim(),h=holders(S.ncos).get(id),d=S.nitems.get(id);
  if(!person){m.textContent='Who is using it?';return}
@@ -1171,11 +1313,45 @@ $('#nlog tbody').addEventListener('click',async e=>{if(!e.target.matches('.ldel'
 /* Excel */
 function nLogSheet(list){const out=[['Kind','From','Back','Person','Project','Item','Label','Due back','Sent with','Tracking','Recorded by','Notes']];
  for(const [,c] of list)for(const i of c.itemIds||[]){const d=S.nitems.get(i),r=(c.returned||{})[i];out.push([c.kind==='panel'?'Editing panel':KIND[c.kind],dt(c.outAt),r?dt(r):c.kind==='panel'?'In use':'Not back',c.person||'',c.shoot||'',d?.name||c.itemNames?.[i]||'Removed item',d?.tag||'',dt(c.dueAt),c.via||'',c.tracking||'',c.recordedBy||'',c.notes||''])}return out}
-function nInvSheet(){const H=holders(S.ncos);return [['Item','Label','Type','Capacity','Serial',"What's on it",'Condition','Stored in','Status','With','Project','Since','Due back','Notes'],...nthings().map(([id,d])=>{const c=H.get(id)?.c;return [d.name||'',d.tag||'',d.category||'',d.capacity||'',d.serial||'',d.contents||'',COND[d.condition]||'Good',d.location||'',c?KIND[c.kind]:'In house',c?.person||'',c?.shoot||'',dt(c?.outAt),dt(c?.dueAt),d.notes||'']})]}
-function nPanelSheet(){const H=holders(S.ncos);return [['Panel','Room','Processor','Graphics','Memory','Storage','Monitor','Software','Condition','Status','Editor','Project','Since','Notes'],...npanels().map(([id,d])=>{const c=H.get(id)?.c;return [d.name,d.location||'',...SPECS.map(([k])=>d[k]||''),d.condition==='good'?'Working':COND[d.condition]||'Working',c?'In use':['repair','retired'].includes(d.condition)?'Unavailable':'Free',c?.person||'',c?.shoot||'',dt(c?.outAt),d.notes||'']})]}
+function nInvSheet(){const H=holders(S.ncos);return [['Item','Label','Type','Capacity','Serial',"What's on it",'Condition','Stored in','Status','With','Project','Since','Due back','Notes','Space used','Projects','Copy elsewhere',...BUY_H],...nthings().map(([id,d])=>{const c=H.get(id)?.c;return [d.name||'',d.tag||'',d.category||'',d.capacity||'',d.serial||'',d.contents||'',COND[d.condition]||'Good',d.location||'',c?KIND[c.kind]:'In house',c?.person||'',c?.shoot||'',dt(c?.outAt),dt(c?.dueAt),d.notes||'',d.used||'',(d.projects||[]).join(', '),d.cloud?'Yes':'',...buyCells(d)]})]}
+const copySheet=()=>[['Project','Safe copies','Drives','Copy elsewhere'],...[...copies().values()].sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name)).map(e=>[e.name,e.n,e.on.map(x=>label(x.d)+(x.why?` (${x.why})`:'')).join(', '),e.elsewhere?'Yes':''])]
+function nPanelSheet(){const H=holders(S.ncos);return [['Panel','Room','Processor','Graphics','Memory','Storage','Monitor','Software','Condition','Status','Editor','Project','Since','Notes',...BUY_H],...npanels().map(([id,d])=>{const c=H.get(id)?.c;return [d.name,d.location||'',...SPECS.map(([k])=>d[k]||''),d.condition==='good'?'Working':COND[d.condition]||'Working',c?'In use':['repair','retired'].includes(d.condition)?'Unavailable':'Free',c?.person||'',c?.shoot||'',dt(c?.outAt),d.notes||'',...buyCells(d)]})]}
 const W_NL=[14,17,17,20,22,30,12,17,18,18,16,30],byTime=l=>[...l].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0));
-$('#nxl').onclick=e=>offer(e.currentTarget,`equiption-non-production-${today()}.xlsx`,()=>workbook([['Inventory',nInvSheet(),[30,12,12,10,18,34,16,16,12,20,20,17,17,30]],['Out and sent',nLogSheet(byTime(S.ncos).filter(([,c])=>c.kind!=='panel'&&isActive(c))),W_NL],['Editing panels',nPanelSheet(),[20,16,20,20,12,16,18,30,14,12,18,20,17,30]],['Log',nLogSheet(byTime(S.ncos)),W_NL]]));
+$('#nxl').onclick=e=>offer(e.currentTarget,`equiption-non-production-${today()}.xlsx`,()=>workbook([['Inventory',nInvSheet(),[30,12,12,10,18,34,16,16,12,20,20,17,17,30,12,30,14,12,18,12,13]],['Project copies',copySheet(),[28,12,50,14]],['Out and sent',nLogSheet(byTime(S.ncos).filter(([,c])=>c.kind!=='panel'&&isActive(c))),W_NL],['Editing panels',nPanelSheet(),[20,16,20,20,12,16,18,30,14,12,18,20,17,30]],['Log',nLogSheet(byTime(S.ncos)),W_NL],['Value',valueRows(),W_VAL]]));
 $('#nxl-log').onclick=e=>offer(e.currentTarget,`non-production-log-${$('#nl-day').value||today()}.xlsx`,()=>workbook([['Log',nLogSheet(nLogRows()),W_NL]]));
+
+/* ==================== calendar: shoots, due dates and editing panels, week by week ==================== */
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const firstDay=(()=>{try{const l=new Intl.Locale(navigator.language);return ((l.getWeekInfo?.()||l.weekInfo)?.firstDay??7)%7}catch{return 0}})();
+const weekOf=d=>addDays(d,-((d.getDay()-firstDay+7)%7));
+let calAt=weekOf(new Date());const calOff=new Set();
+// Gear a shoot can't count on: on another list the same day, or out with someone past the shoot day.
+function clashes(lid,l){const H=holders(),day=parseDay(l.date),end=day?addDays(day,1).getTime():0,out=[];
+ for(const i of l.itemIds||[]){const d=S.items.get(i);if(!d||d.qty>1)continue;
+  const other=[...S.lists].find(([x,o])=>x!==lid&&o.date===l.date&&(o.itemIds||[]).includes(i));if(other){out.push(`${d.name} is also on ${other[1].name||'another list'}`);continue}
+  const c=H.get(i)?.c;if(c&&l.date>=today()&&c.shoot!==l.name&&c.outAt<end&&c.dueAt&&c.dueAt>=day.getTime())out.push(`${d.name} is with ${c.person} until ${fmt(c.dueAt)}`)}
+ return out}
+function calEvents(from,to){const ev=[],a=from.getTime(),b=to.getTime(),now=Date.now(),time=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const few=(ids,c)=>{const n=ids.map(i=>nameOf(i,c));return n.slice(0,2).join(', ')+(n.length>2?` and ${n.length-2} more`:'')};
+ for(const [id,l] of S.lists){const d=parseDay(l.date);if(!d||d<from||d>=to)continue;const x=clashes(id,l);
+  ev.push({k:'shoot',day:l.date,at:0,go:'lists',id,h:`<b>${esc(l.name||'Untitled')}</b><span>${esc(['Shoot',l.location].filter(Boolean).join(' · '))}</span>${x.length?`<span class="cl">${x.length===1?'Clash':x.length+' clashes'}: ${esc(x[0])}</span>`:''}`,t:x.join('\n')})}
+ for(const [src,go] of [[S.cos,'out'],[S.ncos,'sent']])for(const c of src.values()){if(c.kind==='panel'||!isActive(c)||!c.dueAt||c.dueAt<a||c.dueAt>=b)continue;
+  const left=(c.itemIds||[]).filter(i=>!(c.returned||{})[i]),late=c.dueAt<now;
+  ev.push({k:'due',late,day:dkey(new Date(c.dueAt)),at:c.dueAt,go,h:`<b>${esc(c.person)}</b><span>${late?'Overdue since':'Due back'} ${esc(time(c.dueAt))}</span><span>${esc(few(left,c))}</span>`})}
+ for(const c of S.ncos.values()){if(c.kind!=='panel')continue;const end=isActive(c)?Math.max(c.dueAt||0,now):backAt(c);if(end<a||c.outAt>=b)continue;
+  for(let d=from;d<to;d=addDays(d,1)){const s=d.getTime(),e=addDays(d,1).getTime();if(c.outAt<e&&end>=s)ev.push({k:'panel',day:dkey(d),at:c.outAt,go:'panels',h:`<b>${esc(few(c.itemIds||[],c))}</b><span>${esc([c.person,c.shoot].filter(Boolean).join(' · '))}</span>`})}}
+ const o={shoot:0,due:1,panel:2};return ev.filter(e=>!calOff.has(e.k)).sort((x,y)=>o[x.k]-o[y.k]||x.at-y.at)}
+function rCal(){if($('#v-calendar').hidden)return;const end=addDays(calAt,7),last=addDays(calAt,6),ev=calEvents(calAt,end),t=today();
+ const md={day:'numeric',month:'short'};$('#cal-h').textContent=`${calAt.toLocaleDateString([],md)} – ${last.toLocaleDateString([],{...md,year:'numeric'})}`;
+ $('#cal-now').disabled=dkey(weekOf(new Date()))===dkey(calAt);
+ const old=[...S.cos.values(),...S.ncos.values()].filter(c=>c.kind!=='panel'&&isActive(c)&&c.dueAt&&c.dueAt<Math.min(calAt.getTime(),Date.now())).length;
+ $('#cal-note').hidden=!old||calOff.has('due');$('#cal-note').textContent=`${old} check-out${old===1?' is':'s are'} overdue from before this week.`;
+ $('#cal').innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(calAt,i),k=dkey(d),l=ev.filter(e=>e.day===k);
+  return `<div class="day${k===t?' now':''}${l.length?'':' none'}"><h3><span>${esc(d.toLocaleDateString([],{weekday:'short'}))}</span><span>${d.getDate()}</span></h3>${l.map(e=>`<button type="button" class="ev ${e.late?'late':e.k}" data-go="${e.go}"${e.id?` data-id="${esc(e.id)}"`:''}${e.t?` title="${esc(e.t)}"`:''}>${e.h}</button>`).join('')}</div>`}).join('')}
+$('#cal-prev').onclick=()=>{calAt=addDays(calAt,-7);rCal()};$('#cal-next').onclick=()=>{calAt=addDays(calAt,7);rCal()};$('#cal-now').onclick=()=>{calAt=weekOf(new Date());$('#cal-day').value='';rCal()};
+$('#cal-day').addEventListener('change',e=>{const d=parseDay(e.target.value);if(d){calAt=weekOf(d);rCal()}});
+$('#cal-keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;calOff.has(k)?calOff.delete(k):calOff.add(k);b.setAttribute('aria-pressed',String(!calOff.has(k)));rCal()});
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('.ev');if(!b)return;if(b.dataset.id)S.cur=b.dataset.id;location.hash=b.dataset.go;render()});
 
 /* ---------- data ---------- */
 route();render();
@@ -1238,7 +1414,7 @@ for(const wrap of document.querySelectorAll('.more')){const btn=wrap.querySelect
  wrap.addEventListener('keydown',e=>{if(menu.hidden)return;
   if(e.key==='Escape'){open(false);btn.focus()}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=items(),i=l.indexOf(document.activeElement);l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}})}
-setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut();if(S.seg==='np')rNp()},60000);
+setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut();if(S.seg==='np')rNp();rCal()},60000);
 }
 </script>
 </body>

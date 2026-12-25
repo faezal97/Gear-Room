@@ -15,6 +15,8 @@ A shared equipment manager for a video production team: inventory, check-outs, w
 4. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** and keep **Allow new users to sign up** on. Each device gets its own silent login; the team code is what gives it access.
 5. **Project Settings → API** (or **Data API**): copy the **Project URL** and the **anon / publishable** key into [`config.js`](config.js). Never use the `service_role` or secret key.
 
+6. Finish with **Photos, backups and reminders** below.
+
 ### 2. Publish the app (GitHub Pages)
 
 1. Create a repository on GitHub and push these files to it.
@@ -26,6 +28,21 @@ A shared equipment manager for a video production team: inventory, check-outs, w
 - **Windows or Mac (Chrome or Edge):** open the link and click **Install app** in the header, or the install icon in the address bar.
 - **Android (Chrome):** open the link and tap **Install app**, or ⋮ → **Install app**.
 - **iPhone or iPad:** open the link in **Safari**, tap **Share → Add to Home Screen**.
+
+## Photos, backups and reminders
+
+One-time setup. The rest of the app works without it.
+
+1. **SQL Editor → New query**: paste all of [`supabase/photos-backups-reminders.sql`](supabase/photos-backups-reminders.sql) and press **Run**. This turns on item photos and nightly backups, and saves the first backup. (On a different Supabase project, change the address near the end of the file first.)
+2. **Edge Functions → Deploy a new function → Via Editor**: name it exactly `remind`, replace the sample code with all of [`supabase/functions/remind/index.ts`](supabase/functions/remind/index.ts), and press **Deploy function**.
+3. In that function's settings, turn **Verify JWT** off and save. The function takes no input and only sends reminders that are already due, so this is safe.
+4. Each person who wants reminders opens **account button → Overdue reminders → Turn on**, on each device. On iPhone and iPad, install the app to the Home Screen first and open it from there.
+
+How they work:
+
+- **Photos** are shrunk on the device before saving. Small previews are kept on each device, so they download only once.
+- **Backups** copy every gear record each night and keep 30 days. **Account → Backups** can bring back deleted records or restore everything to an earlier day; a copy is saved before each restore, so it can be undone. The nightly copies don't include photo files. They also live in the same Supabase project, so use **Download a copy** now and then to keep a file (photos included) somewhere else.
+- **Reminders** go to whoever has the item, or to whoever sent it out if it went to a client: once within about 15 minutes of becoming overdue, then once a day until it's back.
 
 ## Managing the team
 
@@ -52,6 +69,12 @@ The switch in the header changes between two separate sides:
 
 Both sides use the same database tables. Non-production records are marked `"seg": "np"` in `data`, so no extra setup is needed.
 
+## Value, drive space and the calendar
+
+- **Purchase and warranty** on every item holds the price, seller, purchase date and warranty end. **☰ → Total value** adds it up; the Excel downloads carry the full list for insurance.
+- **Space used** on a drive shows how full it is. **Projects on it** lets the app count copies: a project on fewer than two drives is flagged. Drives that are sent out, in repair or retired don't count as safe copies.
+- **Calendar** shows shoots, due dates and editing panel use week by week, on both sides of the app, and flags gear that's needed in two places.
+
 ## Making changes
 
 Edit the files and push to GitHub. Pages republishes in about a minute, and installed copies pick up the new version the next time they're opened.
@@ -62,6 +85,8 @@ Edit the files and push to GitHub. Pages republishes in about a minute, and inst
 | `platform.js` | Connects the app to Supabase, sign-in, downloads, printing and installing |
 | `config.js` | Your Supabase address and public key |
 | `sw.js`, `manifest.webmanifest`, `icons/` | What makes it installable and work offline |
+| `supabase/photos-backups-reminders.sql` | Item photos, nightly backups and the reminder schedule |
+| `supabase/functions/remind/index.ts` | Sends the overdue notifications |
 | `supabase/setup.sql`, `supabase/username-login.sql` | Database tables, access rules, usernames and team code |
 
 ## Good to know
