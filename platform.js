@@ -244,6 +244,11 @@
     const card = document.querySelector('#acct-menu .acct-card');
     if (card) card.innerHTML = `${avatar('lg')}<span style="min-width:0"><b>${esc(shownName())}</b><span class="sub">${me.role === 'viewer' ? 'View only' : 'Can edit'}</span></span>`;
   }
+  // What this person has out right now, on both sides of the app.
+  function paintSummary() {
+    const s = window.myLogSummary?.(), el = document.querySelector('#acct-menu .acct-sum'); if (!s || !el) return;
+    el.innerHTML = `<span><b>Production</b> ${esc(s.prod)}</span><span><b>Non-production</b> ${esc(s.np)}</span>`;
+  }
   function addAccount(person) {
     const corner = document.getElementById('corner'); if (!corner || document.getElementById('acct-btn')) return;
     for (const k of ['id', 'email', 'username', 'photo', 'role']) me[k] = person[k] || '';
@@ -251,6 +256,7 @@
     wrap.innerHTML = `<button type="button" class="acct-btn" id="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu"></button>
       <div class="acct-menu" id="acct-menu" role="menu" hidden>
         <div class="acct-card"></div>
+        <div class="acct-sum"></div>
         <button type="button" role="menuitem" data-a="log">${ICON.log}My check-outs</button>
         <button type="button" role="menuitem" data-a="photo">${ICON.photo}Change photo</button>
         <button type="button" role="menuitem" data-a="name">${ICON.user}Change username</button>
@@ -259,7 +265,7 @@
     corner.append(wrap);
     const btn = wrap.querySelector('#acct-btn'), menu = wrap.querySelector('#acct-menu');
     const items = () => [...menu.querySelectorAll('[role=menuitem]')];
-    const open = v => { menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); if (v) items()[0].focus(); };
+    const open = v => { if (v) paintSummary(); menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); if (v) items()[0].focus(); };
     btn.onclick = () => open(menu.hidden);
     document.addEventListener('click', e => { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
     wrap.addEventListener('keydown', e => {
