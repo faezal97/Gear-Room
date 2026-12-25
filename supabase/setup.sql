@@ -1,6 +1,7 @@
 -- Equiption database setup.
 -- Run once in Supabase: SQL Editor > New query > paste all of this > Run.
--- Then add your team's emails at the bottom (or later in Table Editor > members).
+-- Then run username-login.sql, which sets up usernames and the team code.
+-- If you ever run this file again, run username-login.sql again after it.
 
 -- Who may use Equiption. role: 'editor' can change things, 'viewer' can only look.
 create table if not exists public.members (
@@ -103,9 +104,3 @@ do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null;
 end $$;
-
--- Your team. Replace these with real emails (lower case), one line each.
--- People then create their own login in the app (Create account) and confirm their email once.
-insert into public.members (email, role) values
-  ('you@example.com', 'editor')
-on conflict (email) do nothing;

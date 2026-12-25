@@ -273,7 +273,6 @@ header{z-index:20}
 .more-menu{width:min(230px,calc(100vw - 24px))}
 .more-menu .dl,.more-menu .pr{display:none}
 body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
-.linkbtn{justify-self:start;min-height:36px;padding:0;border:0;background:none;box-shadow:none;color:var(--rec-ink);text-decoration:underline;text-underline-offset:3px}
 #printarea{display:none}
 @media print{
  body>*:not(#printarea){display:none!important}
@@ -618,10 +617,10 @@ $('#f-bulk').addEventListener('submit',async e=>{e.preventDefault();
   if(!ok)break;n++}
  btn.disabled=false;if(n===lines.length){$('#b-text').value='';$('#dlg-bulk').close();toast(`Added ${n} items`)}else $('#b-msg').textContent=`Added ${n} of ${lines.length}. The rest were not saved.`});
 
-// Who recorded the check-out, and (when it is for themself) whose log it belongs to.
-function coBy(person){const me=window.platform?.me?.()||{};if(!me.email)return{};
- const mine=[me.name,me.email,me.email.split('@')[0]].some(n=>n&&n.toLowerCase()===person.toLowerCase());
- return mine?{takenByEmail:me.email,recordedBy:me.email}:{recordedBy:me.email}}
+// Who recorded the check-out, and whose log it belongs to when "Taken by" is someone on the team.
+function coBy(person){const me=window.platform?.me?.()||{};if(!me.id)return{};
+ const n=person.toLowerCase(),to=n===me.name.toLowerCase()?me.id:me.people.find(p=>p.name.toLowerCase()===n)?.id;
+ return to?{takenById:to,recordedBy:me.name}:{recordedBy:me.name}}
 function openCo(ids,shoot,due){
  S.coItems=[...new Set(ids)].filter(i=>S.items.has(i)&&S.items.get(i).condition!=='retired');
  $('#co-person').value=window.platform?.me?.().name||lsGet('gr-person')||'';$('#co-shoot').value=shoot||'';$('#co-out').value=toInput(Date.now());
@@ -807,7 +806,7 @@ render();
 (async()=>{
  const timer=setTimeout(()=>note('Still connecting to the shared gear database…'),10000);
  try{db=await window.platform?.use?.('db')}catch{db=null}
- if(!db){clearTimeout(timer);note(window.platform?.configured?'Sign in to open the shared gear database.':'Equiption is not connected to a database yet. Fill in config.js (see README).');return}
+ if(!db){clearTimeout(timer);note(window.platform?.configured?'Enter your username and team code to open the shared gear list.':'Equiption is not connected to a database yet. Fill in config.js (see README).');return}
  const sub=(name,map)=>db.collection(name).onSnapshot(s=>{
   map.clear();for(const d of s.docs)map.set(d.id,d.data());
   if(!s.metadata.fromCache)S.ready[name]=1;
@@ -816,9 +815,9 @@ render();
  sub('items',S.items);sub('checkouts',S.cos);sub('lists',S.lists);
 })();
 /* ---------- my check-outs (opened from the account menu) ---------- */
-function myCheckouts(){const me=window.platform?.me?.()||{};if(!me.email)return[];
+function myCheckouts(){const me=window.platform?.me?.()||{};if(!me.id)return[];
  const names=new Set([me.name,me.email,me.email.split('@')[0]].filter(Boolean).map(n=>n.toLowerCase()));
- return [...S.cos].filter(([,c])=>c.takenByEmail?c.takenByEmail===me.email:names.has(String(c.person||'').toLowerCase())).sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))}
+ return [...S.cos].filter(([,c])=>c.takenById?c.takenById===me.id:c.takenByEmail&&me.email?c.takenByEmail===me.email:names.has(String(c.person||'').toLowerCase())).sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))}
 window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.className='mylog';
  d.innerHTML=`<form method="dialog"><div class="chead"><h3>My check-outs</h3><button class="sm ghost" aria-label="Close">Close</button></div>
   <p class="sub" id="ml-sum"></p><div class="seg" role="group" aria-label="Show"><button type="button" class="sm" data-f="all" aria-pressed="true">All</button><button type="button" class="sm" data-f="out" aria-pressed="false">Still out</button></div>

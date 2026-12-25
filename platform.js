@@ -5,13 +5,8 @@
 (() => {
   const cfg = window.GEAR_CONFIG || {};
   const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
-  // Emailed links come back with their details after the "#". Read them before supabase-js clears them.
-  const link = new URLSearchParams(location.hash.slice(1));
-  let recovery = link.get('type') === 'recovery' && link.has('access_token');
-  const linkFailed = link.has('error_code') || link.has('error');
-  if (linkFailed) history.replaceState(null, '', location.pathname + location.search);
   const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   }) : null;
 
   const COLLECTIONS = ['items', 'checkouts', 'lists'];
@@ -104,107 +99,75 @@
     }
   };
 
-  /* ---------- sign-in: email + password, create account, forgot password ---------- */
+  /* ---------- joining: a username and the shared team code, once per device ---------- */
+  const SETUP_MSG = "Equiption isn't fully set up yet. Ask the person who runs it to finish the username sign-in steps in the README.";
+  const notSetUp = e => /anonymous.*disabled|signups? not allowed|could not find the function|does not exist/i.test(e?.message || '');
   let dlg = null;
-  function authDialog() {
+  function joinDialog() {
     if (dlg) return dlg;
     dlg = document.createElement('dialog');
     dlg.id = 'dlg-auth';
     dlg.innerHTML = `<form id="f-auth">
-      <h3 id="a-title">Sign in to Equiption</h3>
-      <p class="sub" id="a-lede">You only need to sign in once on each device.</p>
-      <label>Email<input id="a-email" type="email" autocomplete="username" required placeholder="you@company.com"></label>
-      <label id="a-pass-l">Password<input id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
-      <label id="a-pass2-l" hidden>Type the password again<input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></label>
+      <h3>Welcome to Equiption</h3>
+      <p class="sub">Type a username and your team code. You only need to do this once on each device.</p>
+      <label>Username<input id="a-name" maxlength="40" autocomplete="nickname" required placeholder="Your name"></label>
+      <label>Team code<input id="a-code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ask your team for it"></label>
       <p class="msg" id="a-msg" role="status"></p>
-      <button type="button" class="linkbtn" id="a-forgot">Forgot password?</button>
-      <div class="dfoot"><button type="button" id="a-switch">Create account</button><button class="pri" id="a-go">Sign in</button></div>
+      <div class="dfoot"><button type="button" id="a-other" hidden>No, use another name</button><button class="pri" id="a-go">Continue</button></div>
     </form>`;
     document.body.append(dlg);
     dlg.addEventListener('cancel', e => e.preventDefault());
     const $ = s => dlg.querySelector(s);
-    let mode = 'signin';
-    const TEXT = {
-      signin: ['Sign in to Equiption', 'You only need to sign in once on each device.', 'Sign in', 'Create account'],
-      signup: ['Create your Equiption account', 'Use your work email and choose a password (at least 8 characters). You\'ll get one email to confirm it\'s you.', 'Create account', 'I already have an account'],
-      forgot: ['Reset your password', 'Enter your email and we\'ll send you a link to choose a new password.', 'Send reset link', 'Back to sign in']
+    let known = '';  // a username that already exists, waiting for "Yes, that's me"
+    const ask = name => {
+      known = name; $('#a-other').hidden = !name;
+      $('#a-go').textContent = name ? "Yes, that's me" : 'Continue';
+      $('#a-msg').textContent = name ? `"${name}" already has an account. Is that you?` : '';
     };
-    const setMode = m => {
-      mode = m; const up = m === 'signup', forgot = m === 'forgot';
-      $('#a-msg').textContent = '';
-      [$('#a-title').textContent, $('#a-lede').textContent, $('#a-go').textContent, $('#a-switch').textContent] = TEXT[m];
-      // Disabled as well as hidden, so the browser doesn't check a field nobody can see.
-      $('#a-pass-l').hidden = $('#a-pass').disabled = forgot;
-      $('#a-pass2-l').hidden = $('#a-pass2').disabled = !up; $('#a-pass2').required = up;
-      $('#a-forgot').hidden = m !== 'signin';
-      $('#a-pass').autocomplete = up ? 'new-password' : 'current-password';
-      $('#a-email').focus();
-    };
-    $('#a-forgot').onclick = () => setMode('forgot');
-    if (linkFailed) $('#a-msg').textContent = 'That email link has expired or was already used. To reset your password, tap "Forgot password?" for a new link.';
-    $('#a-switch').onclick = () => setMode(mode === 'signin' ? 'signup' : 'signin');
+    $('#a-name').addEventListener('input', () => known && ask(''));
+    $('#a-other').onclick = () => { ask(''); $('#a-name').focus(); $('#a-name').select(); };
     $('#f-auth').addEventListener('submit', async e => {
-      e.preventDefault(); const go = $('#a-go'); go.disabled = true; $('#a-msg').textContent = '';
-      const email = $('#a-email').value.trim(), password = $('#a-pass').value;
+      e.preventDefault(); const go = $('#a-go'); go.disabled = true;
+      const name = $('#a-name').value, code = $('#a-code').value, existing = !!known;
+      if (!known) $('#a-msg').textContent = '';
       try {
-        if (mode === 'forgot') {
-          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-          if (error) throw error;
-          // Same words whether or not the account exists, so nobody can use this to look up emails.
-          $('#a-msg').textContent = `If ${email} has an account, a reset link is on its way. Open the newest email and tap the link. Check spam too.`;
-        } else if (mode === 'signup') {
-          if (password !== $('#a-pass2').value) { $('#a-msg').textContent = 'The two passwords are different.'; return; }
-          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
-          if (error) throw error;
-          if (data.user && !data.session && (data.user.identities || []).length === 0) {
-            setMode('signin'); $('#a-email').value = email;
-            $('#a-msg').textContent = 'There is already an account with this email. Sign in instead.'; return;
-          }
-          if (!data.session) {
-            setMode('signin'); $('#a-email').value = email;
-            $('#a-msg').textContent = `Almost done: we sent an email to ${email}. Click the link in it, then come back here and sign in.`;
-          }
-        } else {
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-        }
+        const r = await join(name, code, existing);
+        if (r.status === 'ok') { $('#a-msg').textContent = ''; await enter(); return; }
+        if (r.status === 'exists') { ask(r.username); return; }
+        ask('');
+        $('#a-msg').textContent = { bad_code: "That team code isn't right. Check it and try again.",
+          wait: 'Too many wrong codes. Try again in an hour.', bad_name: 'Type a username.' }[r.status] || SETUP_MSG;
       } catch (err) {
-        const m = err.message || '';
-        $('#a-msg').textContent = isOffline(err) ? OFFLINE_MSG
-          : /not authorized/i.test(m) ? 'Equiption can\'t send email to this address yet. Ask the person who runs Equiption for help.'
-          : mode === 'forgot' && /rate limit/i.test(m) ? 'Too many emails were sent recently. Try again in an hour, or ask the person who runs Equiption to reset it.'
-          : /rate|too many|security purposes/i.test(m) ? 'Too many tries. Wait a minute and try again.'
-          : /not confirmed/i.test(m) ? 'Confirm your email first: click the link we sent you, then sign in.'
-          : /already registered|already exists/i.test(m) ? 'There is already an account with this email. Sign in instead.'
-          : /signups? not allowed|disabled/i.test(m) ? 'New accounts are turned off. Ask the person who runs Equiption to create yours.'
-          : /password/i.test(m) && mode === 'signup' ? 'Choose a longer or stronger password: ' + m
-          : /invalid|credentials/i.test(m) ? 'That email and password don\'t match. Check them and try again.'
-          : 'Could not ' + (mode === 'signup' ? 'create the account: ' : mode === 'forgot' ? 'send the link: ' : 'sign in: ') + m;
+        $('#a-msg').textContent = isOffline(err) ? OFFLINE_MSG : notSetUp(err) ? SETUP_MSG
+          : /rate|too many/i.test(err.message || '') ? 'Too many tries from this network. Wait a while and try again.'
+          : 'Could not continue: ' + (err.message || err);
       } finally { go.disabled = false; }
     });
-    setTimeout(() => $('#a-email').focus(), 0);
+    setTimeout(() => $('#a-name')?.focus(), 0);
     return dlg;
+  }
+  // Each device gets its own silent login; the team code then links it to a person.
+  async function join(name, code, existing, again) {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error; }
+    const r = await sb.rpc('join_team', { p_username: name, p_code: code, p_existing: existing });
+    // This device's login was deleted on the server: start a fresh one, once.
+    if (r.error && !again && (r.error.code === '23503' || /jwt|foreign key/i.test(r.error.message || ''))) {
+      await sb.auth.signOut({ scope: 'local' }); return join(name, code, existing, true);
+    }
+    if (r.error) throw r.error;
+    return r.data;
   }
 
   let member = null;
   const domReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());
-  async function checkMember(user) {
-    // Row-level security only ever returns the signed-in person's own row.
-    const { data, error } = await sb.from('members').select('email,role').limit(1).maybeSingle();
-    if (error) throw fail(error);
+  async function whoami() {
+    const { data, error } = await sb.rpc('whoami');
+    if (error) throw notSetUp(error) ? Object.assign(new Error(SETUP_MSG), { code: 'setup' }) : fail(error);
     return data;
   }
-  function blocked(email) {
-    const d = authDialog();
-    d.querySelector('#f-auth').innerHTML = `<h3>Not on the team list yet</h3>
-      <p>You're signed in as <b>${email.replace(/</g, '&lt;')}</b>, but this email hasn't been added to Equiption.</p>
-      <p class="sub">Ask the person who runs Equiption to add it, then reopen the app.</p>
-      <div class="dfoot"><button type="button" class="pri" id="a-out">Sign out</button></div>`;
-    d.querySelector('#a-out').onclick = signOut;
-    if (!d.open) d.showModal();
-  }
   function cantConnect(retry) {
-    const d = authDialog();
+    const d = joinDialog();
     d.querySelector('#f-auth').innerHTML = `<h3>Can't reach the server</h3>
       <p>Equiption couldn't connect. Check your internet connection, or switch to Wi-Fi, then try again.</p>
       <p class="sub">If it only fails on mobile data, a VPN, ad blocker or your network may be blocking it.</p>
@@ -214,90 +177,64 @@
     b.onclick = () => { b.disabled = true; b.textContent = 'Trying…'; retry(); };
     if (!d.open) d.showModal();
   }
-  window.addEventListener('online', () => document.getElementById('a-retry')?.click());
-  // Shown after someone opens the emailed reset link. The link signs them in; this sets the new password.
-  function newPassword(session, next) {
-    const d = authDialog(); if (d.querySelector('#rp1')) return;
-    d.querySelector('#f-auth').outerHTML = `<form id="f-reset"><h3>Choose a new password</h3>
-      <p class="sub" id="rp-who"></p>
-      <input type="email" autocomplete="username" hidden>
-      <label>New password<input id="rp1" type="password" autocomplete="new-password" minlength="8" required></label>
-      <label>Type it again<input id="rp2" type="password" autocomplete="new-password" minlength="8" required></label>
-      <p class="msg" role="status"></p>
-      <div class="dfoot"><button class="pri">Save password</button></div></form>`;
-    const f = d.querySelector('#f-reset'), msg = f.querySelector('.msg'), go = f.querySelector('.pri');
-    f.querySelector('#rp-who').textContent = 'For ' + (session.user.email || '') + '. Use at least 8 characters.';
-    f.querySelector('[type=email]').value = session.user.email || '';
-    f.addEventListener('submit', async e => {
-      e.preventDefault(); msg.textContent = '';
-      const a = f.querySelector('#rp1').value;
-      if (a !== f.querySelector('#rp2').value) { msg.textContent = 'The two passwords are different.'; return; }
-      go.disabled = true;
-      const { error } = await sb.auth.updateUser({ password: a }).catch(error => ({ error }));
-      go.disabled = false;
-      if (error) {
-        msg.textContent = isOffline(error) ? OFFLINE_MSG
-          : /different from the old/i.test(error.message) ? 'That is already your password. Choose a different one.'
-          : /session|expired|jwt/i.test(error.message) ? 'This reset link is no longer valid. Reload the page and ask for a new one.'
-          : 'Could not save it: ' + error.message;
-        return;
-      }
-      recovery = false; d.close(); d.remove(); dlg = null; note('Password changed'); next();
-    });
-    if (!d.open) d.showModal();
-    f.querySelector('#rp1').focus();
+  // Back to the join form, whatever the dialog was showing.
+  function showJoin(text) {
+    if (dlg && !dlg.querySelector('#a-name')) { dlg.remove(); dlg = null; }
+    const d = joinDialog(); if (!d.open) d.showModal();
+    if (text) d.querySelector('#a-msg').textContent = text;
   }
+  window.addEventListener('online', () => document.getElementById('a-retry')?.click());
   async function signOut() { await sb.auth.signOut(); location.reload(); }
 
+  let enter = async () => {};
   const ready = new Promise(resolve => {
     if (!sb) return resolve(null);
-    let done = false, chain = Promise.resolve();
-    const handle = session => { chain = chain.then(() => check(session)); };
-    const check = async session => {
+    let done = false;
+    enter = async () => {
       await domReady;
       if (done) return;
-      if (!session) { const d = authDialog(); if (!d.open) d.showModal(); return; }
-      if (recovery) return newPassword(session, () => handle(session));
-      try { member = await checkMember(session.user); }
-      catch (e) { if (e.code === 'offline') return cantConnect(() => handle(session)); member = null; }
-      if (!member) return blocked(session.user.email || '');
+      try {
+        const { data, error } = await sb.auth.getSession();
+        if (error && isOffline(error)) return cantConnect(enter);
+        member = data?.session ? await whoami() : null;
+      } catch (e) {
+        if (e.code === 'offline') return cantConnect(enter);
+        return showJoin(e.code === 'setup' ? SETUP_MSG : 'Could not open Equiption: ' + e.message);
+      }
+      if (!member) return showJoin();
+      if (done) return;
       done = true; if (dlg?.open) dlg.close();
-      addAccount(session.user.email); resolve(db);
+      addAccount(member); resolve(db);
     };
-    sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => handle(session), 0); });
-    sb.auth.getSession().then(({ data }) => handle(data.session));
+    enter();
   });
 
-  /* ---------- account: photo, username, password, sign out ---------- */
+  /* ---------- account: my check-outs, photo, username, sign out ---------- */
   const ICON = {
     photo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
     user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-    key: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
     log: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
     out: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>'
   };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const me = { email: '', username: '', photo: '', team: [], missing: false };
-  const shownName = () => me.username || me.email.split('@')[0];
+  const me = { id: '', email: '', username: '', photo: '', role: '', people: [] };
+  const shownName = () => me.username;
   const initials = () => (shownName().match(/[\p{L}\p{N}]+/gu) || ['?']).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   const avatar = (cls = '') => `<span class="av ${cls}">${me.photo ? `<img src="${esc(me.photo)}" alt="">` : esc(initials())}</span>`;
   function note(t) {
     const el = document.getElementById('toast'); if (!el) return;
     el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => el.hidden = true, 3500);
   }
-  async function loadProfile() {
-    const { data, error } = await sb.from('profiles').select('username,photo').eq('email', me.email).maybeSingle();
-    if (error) { me.missing = !isOffline(error) && /profiles|schema cache|does not exist/i.test(error.message); return; }
-    me.username = data?.username || ''; me.photo = data?.photo || '';
-    const t = await sb.from('profiles').select('username');
-    me.team = (t.data || []).map(r => r.username).filter(Boolean);
+  async function loadTeam() {
+    const { data } = await sb.from('people').select('id,username');
+    if (data) me.people = data.map(r => ({ id: r.id, name: r.username }));
   }
   async function saveProfile(patch) {
-    if (me.missing) throw new Error('Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.');
-    const row = { email: me.email, username: me.username || null, photo: me.photo || null, ...patch };
-    const { error } = await sb.from('profiles').upsert(row);
-    if (error) throw new Error(/schema cache|does not exist/i.test(error.message) ? 'Profiles are not set up yet. Ask the person who runs Equiption to run the profiles part of setup.sql.' : say(error));
-    Object.assign(me, { username: row.username || '', photo: row.photo || '' });
+    const { data, error } = await sb.from('people').update(patch).eq('id', me.id).select('id');
+    if (error) throw new Error(error.code === '23505' ? 'Someone on the team already uses that username. Pick another.' : say(error));
+    if (!data?.length) throw new Error('Not saved: your account is no longer on the team. Reload the app.');
+    if ('username' in patch) { me.username = patch.username; const p = me.people.find(p => p.id === me.id); if (p) p.name = patch.username; }
+    if ('photo' in patch) me.photo = patch.photo || '';
     paintAccount();
   }
   function paintAccount() {
@@ -305,11 +242,11 @@
     b.innerHTML = `${avatar()}<span class="nm">${esc(shownName())}</span><span class="chev" aria-hidden="true">▾</span>`;
     b.setAttribute('aria-label', 'Account: ' + shownName());
     const card = document.querySelector('#acct-menu .acct-card');
-    if (card) card.innerHTML = `${avatar('lg')}<span style="min-width:0"><b>${esc(shownName())}</b><span class="sub">${esc(me.email)}</span></span>`;
+    if (card) card.innerHTML = `${avatar('lg')}<span style="min-width:0"><b>${esc(shownName())}</b><span class="sub">${me.role === 'viewer' ? 'View only' : 'Can edit'}</span></span>`;
   }
-  function addAccount(email) {
+  function addAccount(person) {
     const corner = document.getElementById('corner'); if (!corner || document.getElementById('acct-btn')) return;
-    me.email = (email || '').toLowerCase();
+    for (const k of ['id', 'email', 'username', 'photo', 'role']) me[k] = person[k] || '';
     const wrap = document.createElement('div'); wrap.className = 'acct';
     wrap.innerHTML = `<button type="button" class="acct-btn" id="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu"></button>
       <div class="acct-menu" id="acct-menu" role="menu" hidden>
@@ -317,7 +254,6 @@
         <button type="button" role="menuitem" data-a="log">${ICON.log}My check-outs</button>
         <button type="button" role="menuitem" data-a="photo">${ICON.photo}Change photo</button>
         <button type="button" role="menuitem" data-a="name">${ICON.user}Change username</button>
-        <button type="button" role="menuitem" data-a="pass">${ICON.key}Change password</button>
         <button type="button" role="menuitem" data-a="out" class="danger">${ICON.out}Sign out</button>
       </div>`;
     corner.append(wrap);
@@ -335,10 +271,10 @@
     });
     menu.addEventListener('click', e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; open(false);
-      if (a === 'log') window.showMyLog?.(); else if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else if (a === 'pass') changePassword(); else signOut();
+      if (a === 'log') window.showMyLog?.(); else if (a === 'photo') changePhoto(); else if (a === 'name') changeName(); else signOut();
     });
     paintAccount();
-    loadProfile().then(paintAccount).catch(() => {});
+    loadTeam().catch(() => {});
   }
   function dialogFor(html) {
     const d = document.createElement('dialog'); d.innerHTML = html;
@@ -348,13 +284,13 @@
   }
   function changeName() {
     const d = dialogFor(`<form><h3>Change your username</h3>
-      <p class="sub">This is the name your team sees. Your sign-in email stays ${esc(me.email)}.</p>
-      <label>Username<input id="un" maxlength="40" required autocomplete="nickname" value="${esc(me.username || shownName())}"></label>
+      <p class="sub">This is the name your team sees. Use it to open your account on another device.</p>
+      <label>Username<input id="un" maxlength="40" required autocomplete="nickname" value="${esc(shownName())}"></label>
       <p class="msg" role="status"></p>
       <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri">Save</button></div></form>`);
     const inp = d.querySelector('#un'); inp.select();
     d.querySelector('form').addEventListener('submit', async e => {
-      e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, ' '); if (!v) return;
       try { await saveProfile({ username: v }); d.close(); note('Username saved'); }
       catch (err) { d.querySelector('.msg').textContent = err.message; }
     });
@@ -437,28 +373,6 @@
       try { await saveProfile({ photo: crop() }); d.close(); note('Photo saved'); } catch (err) { msg.textContent = err.message; }
     });
   }
-  function changePassword() {
-    const d = document.createElement('dialog');
-    d.innerHTML = `<form><h3>Change your password</h3>
-      <label>New password<input id="np1" type="password" autocomplete="new-password" minlength="8" required></label>
-      <label>Type it again<input id="np2" type="password" autocomplete="new-password" minlength="8" required></label>
-      <p class="msg" role="status"></p>
-      <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri">Save password</button></div></form>`;
-    document.body.append(d); d.addEventListener('close', () => d.remove());
-    d.querySelector('.x').onclick = () => d.close();
-    const f = d.querySelector('form'), msg = d.querySelector('.msg');
-    f.addEventListener('submit', async e => {
-      e.preventDefault();
-      const a = d.querySelector('#np1').value, b = d.querySelector('#np2').value;
-      if (a !== b) { msg.textContent = 'The two passwords are different.'; return; }
-      const { error } = await sb.auth.updateUser({ password: a });
-      if (error) { msg.textContent = isOffline(error) ? OFFLINE_MSG : 'Could not change it: ' + error.message; return; }
-      d.close(); const t = document.getElementById('toast');
-      if (t) { t.textContent = 'Password changed'; t.hidden = false; setTimeout(() => t.hidden = true, 3000); }
-    });
-    d.showModal();
-  }
-
   /* ---------- downloads: share sheet on phones, normal download elsewhere ---------- */
   const downloads = {
     async save({ filename, data }) {
@@ -483,7 +397,7 @@
 
   window.platform = {
     configured,
-    me: () => ({ name: me.email ? shownName() : '', email: me.email, team: [...new Set([...me.team, me.email ? shownName() : ''].filter(Boolean))] }),
+    me: () => ({ id: me.id, name: shownName(), email: me.email, people: me.people, team: me.people.map(p => p.name) }),
     async use(name) {
       if (name === 'db') return ready;
       if (name === 'downloads') return downloads;
