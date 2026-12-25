@@ -34,7 +34,7 @@ A shared equipment manager for a video production team: inventory, check-outs, w
 One-time setup. The rest of the app works without it.
 
 1. **SQL Editor → New query**: paste all of [`supabase/photos-backups-reminders.sql`](supabase/photos-backups-reminders.sql) and press **Run**. This turns on item photos and nightly backups, and saves the first backup. (On a different Supabase project, change the address near the end of the file first.)
-2. **Edge Functions → Deploy a new function → Via Editor**: name it exactly `remind`, replace the sample code with all of [`supabase/functions/remind/index.ts`](supabase/functions/remind/index.ts), and press **Deploy function**.
+2. **Edge Functions → Deploy a new function → Via Editor**: name it, replace the sample code with all of [`supabase/functions/remind/index.ts`](supabase/functions/remind/index.ts), and press **Deploy function**. The last part of its URL must match `reminderFunction` in [`config.js`](config.js) and the address near the end of the SQL file (here it is `clever-endpoint`).
 3. In that function's settings, turn **Verify JWT** off and save. The function takes no input and only sends reminders that are already due, so this is safe.
 4. Each person who wants reminders opens **account button → Overdue reminders → Turn on**, on each device. On iPhone and iPad, install the app to the Home Screen first and open it from there.
 

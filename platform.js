@@ -509,7 +509,7 @@
   async function pushSub() { if (!canPush() || !(await navigator.serviceWorker.getRegistration())) return null; return (await worker()).pushManager.getSubscription(); }
   const savePush = sub => { const k = sub.toJSON().keys; return ask(sb.rpc('save_push', { p_endpoint: sub.endpoint, p_p256dh: k.p256dh, p_auth: k.auth })); };
   async function sender() {
-    const { data, error } = await sb.functions.invoke('remind', { method: 'POST', body: {} });
+    const { data, error } = await sb.functions.invoke(cfg.reminderFunction || 'remind', { method: 'POST', body: {} });
     if (error) {
       if (error.name === 'FunctionsFetchError' && !navigator.onLine) throw new Error(OFFLINE_MSG);
       throw new Error([404, 401].includes(error.context?.status) || error.name === 'FunctionsFetchError' ? EXTRA_MSG : 'The reminder sender had a problem. Try again in a minute.');

@@ -242,7 +242,7 @@ grant execute on function public.push_keypair(text, text), public.claim_reminder
 -- ---------- schedule ----------
 select cron.schedule('equiption-backup', '15 21 * * *', $$select public.take_backup('nightly')$$);  -- every night, 21:15 UTC
 select cron.schedule('equiption-reminders', '*/15 * * * *', $$
-  select net.http_post(url := 'https://lbpbmvxjytiuzzkltpfz.supabase.co/functions/v1/remind', body := '{}'::jsonb)
+  select net.http_post(url := 'https://lbpbmvxjytiuzzkltpfz.supabase.co/functions/v1/clever-endpoint', body := '{}'::jsonb)
 $$);
 
 -- Take the first backup now.

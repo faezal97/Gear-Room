@@ -1,6 +1,6 @@
 // Equiption: sends overdue reminders as phone and computer notifications.
-// Supabase: Edge Functions > Deploy a new function > Via Editor. Name it exactly "remind",
-// paste all of this, deploy, then turn "Verify JWT" off in the function's settings.
+// Supabase: Edge Functions > Deploy a new function > Via Editor. Paste all of this,
+// deploy, put the last part of its URL in config.js and photos-backups-reminders.sql, then turn "Verify JWT" off in the function's settings.
 // There are no keys to fill in: it makes its own signing keys the first time it runs.
 //
 // It's safe for anyone to call: it takes no input, only sends what is due (each reminder once),
