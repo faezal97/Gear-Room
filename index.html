@@ -225,7 +225,7 @@ header{z-index:20}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .av.lg{width:56px;height:56px;font-size:22px}
 .acct-menu{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 24px));padding:10px;border-radius:22px;z-index:30;
- background:light-dark(rgb(252 250 248/.96),rgb(38 40 45/.96));color:var(--ink);
+ background:light-dark(rgb(252 250 248),rgb(38 40 45));color:var(--ink);
  border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-shine),0 18px 48px -12px var(--glass-shadow)}
 .acct-card{display:flex;gap:12px;align-items:center;padding:8px 8px 14px;border-bottom:1px solid var(--glass-line);margin-bottom:6px}
 .acct-card b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -257,6 +257,14 @@ header{z-index:20}
 @media(max-width:600px){.acct-btn{padding:3px}.acct-btn .nm,.acct-btn .chev{display:none}.av{width:34px;height:34px}
  .corner #theme{min-height:36px;width:36px;padding:0;font-size:0}.corner #theme::before{font-size:17px;margin:0}
  h1{padding-right:84px}}
+/* ---------- inventory: three-bar menu ---------- */
+.invbar{position:relative;z-index:10}
+.addrow{display:flex;gap:8px}
+.more{position:relative}
+.more-btn{display:grid;place-items:center;width:46px;padding:0;height:100%}
+.more-menu{width:min(230px,calc(100vw - 24px))}
+.more-menu .dl,.more-menu .pr{display:none}
+body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
 #printarea{display:none}
 @media print{
  body>*:not(#printarea){display:none!important}
@@ -293,11 +301,17 @@ header{z-index:20}
 <main class="band"><div class="wrap">
 
 <section id="v-inventory">
- <div class="bar">
+ <div class="bar invbar">
   <input id="q" type="search" placeholder="Search name, tag, serial or person" aria-label="Search gear">
   <select id="fcat" aria-label="Category"><option value="">All categories</option></select>
   <select id="fst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Out</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select>
-  <button id="add" class="pri">Add item</button><button id="bulk">Bulk add</button><button id="xl-all" class="dl">Download Excel</button><button id="pr-inv" class="pr">Print</button><button id="csv">Copy as CSV</button>
+  <div class="addrow"><button id="add" class="pri">Add item</button><div class="more" id="more"><button type="button" id="more-btn" class="more-btn" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+   <div class="acct-menu more-menu" id="more-menu" role="menu" aria-label="More options" hidden>
+    <button type="button" role="menuitem" id="bulk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 13v8M14 17h8"/></svg>Bulk add</button>
+    <button type="button" role="menuitem" id="xl-all" class="dl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download Excel</button>
+    <button type="button" role="menuitem" id="pr-inv" class="pr"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/></svg>Print</button>
+    <button type="button" role="menuitem" id="csv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></svg>Copy as CSV</button>
+   </div></div></div>
  </div>
  <div id="selbar" class="selbar" hidden>
   <b id="seln"></b>
@@ -695,10 +709,10 @@ function need(k){return libs[k]||(libs[k]=new Promise((ok,no)=>{const s=document
 const fslug=s=>String(s||'gear').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').slice(0,60)||'gear';
 async function offer(btn,filename,make){
  if(!dl)return toast('Downloads are not available in this view.');
- const t=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
+ const was=[...btn.childNodes];btn.disabled=true;btn.textContent='Preparing…';if(btn.closest('[role=menu]'))toast('Preparing the file…');
  try{const data=await make();const r=await dl.save({filename,data});toast(r?.status==='delivered'?'File sent':`Saved ${filename}`)}
  catch(e){const c=e?.code;toast(c==='declined'?'Download cancelled.':c==='host_unavailable'?'This device cannot save files here.':c==='rate_limited'?'Another download is still waiting. Try again in a moment.':'Could not make the file: '+(c||e?.message||'error'))}
- finally{btn.disabled=false;btn.textContent=t}}
+ finally{btn.disabled=false;btn.replaceChildren(...was)}}
 function listGroups(l){const ids=(l.itemIds||[]).filter(i=>S.items.has(i)).sort((a,b)=>cmp(S.items.get(a),S.items.get(b))),m=new Map();
  for(const i of ids){const c=S.items.get(i).category||'Other';if(!m.has(c))m.set(c,[]);m.get(c).push(i)}return {ids,groups:[...m]}}
 
@@ -811,6 +825,22 @@ window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.
    :`<p class="sub">${only?'Nothing is out with you right now.':'No check-outs in your name yet. When you check gear out to yourself, it shows up here.'}</p>`};
  d.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;only=b.dataset.f==='out';d.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()});
  paint();d.showModal()};
+/* three-bar menu next to Add item */
+{const wrap=$('#more'),btn=$('#more-btn'),menu=$('#more-menu');
+ const items=()=>[...menu.querySelectorAll('[role=menuitem]')].filter(b=>b.offsetParent);
+ const open=v=>{menu.hidden=!v;btn.setAttribute('aria-expanded',String(v));if(!v)return;
+  // Open towards whichever side has room, so it never runs off a phone screen.
+  menu.style.right='0';menu.style.left='auto';
+  const over=12-menu.getBoundingClientRect().left;if(over>0)menu.style.right=-over+'px';
+  items()[0]?.focus({preventScroll:true})};
+ btn.addEventListener('click',()=>open(menu.hidden));
+ // Capture phase: close first, so a dialog opened by the item takes focus afterwards.
+ menu.addEventListener('click',e=>{if(e.target.closest('[role=menuitem]')){open(false);btn.focus({preventScroll:true})}},true);
+ document.addEventListener('click',e=>{if(!menu.hidden&&!wrap.contains(e.target))open(false)});
+ wrap.addEventListener('focusout',e=>{if(!menu.hidden&&e.relatedTarget&&!wrap.contains(e.relatedTarget))open(false)});
+ wrap.addEventListener('keydown',e=>{if(menu.hidden)return;
+  if(e.key==='Escape'){open(false);btn.focus()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=items(),i=l.indexOf(document.activeElement);l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}})}
 setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut()},60000);
 }
 </script>
