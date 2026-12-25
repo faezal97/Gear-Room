@@ -261,7 +261,15 @@ header{z-index:20}
 .invbar{position:relative;z-index:10}
 .addrow{display:flex;gap:8px}
 .more{position:relative}
-.more-btn{display:grid;place-items:center;width:46px;padding:0;height:100%}
+.more-btn{display:grid;place-items:center;width:38px;padding:0}
+.invbar{align-items:center}
+.invbar input[type=search],.invbar select,.invbar .addrow button:not([role=menuitem]){min-height:38px;height:38px}
+.invbar input[type=search]{flex:0 1 270px;min-width:0;padding:0 12px;font-size:14px;text-overflow:ellipsis}
+.invbar select{flex:0 1 142px;min-width:0;padding:0 8px;font-size:14px;text-overflow:ellipsis}
+.invbar .addrow{margin-left:auto}
+/* 16px text on touch screens: iPhones zoom the page when a smaller field is tapped. */
+@media(pointer:coarse){.invbar input[type=search],.invbar select{font-size:16px}}
+@media(max-width:600px){.invbar input[type=search]{flex:1 1 calc(100% - 170px);font-size:16px}.invbar select{order:1;flex:1 1 40%;font-size:16px}}
 .more-menu{width:min(230px,calc(100vw - 24px))}
 .more-menu .dl,.more-menu .pr{display:none}
 body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
