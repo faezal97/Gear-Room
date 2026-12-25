@@ -43,6 +43,15 @@ Every record in **docs** shows who changed it last (`updated_by`) and when.
 
 Each person sets their own **photo** and **username** from the account button in the top-right corner. They're stored in the **people** table. The username is filled in automatically as "Taken by" when someone checks gear out. Photos can be dragged and zoomed to frame them before saving. **My check-outs** in the same menu lists everything checked out in that person's name, with dates and what's still out.
 
+## Production and non-production
+
+The switch in the header changes between two separate sides:
+
+- **Production:** camera gear, check-outs, shoot lists and the log.
+- **Non-production:** hard drives, SSDs and anything else that isn't shoot gear. **Check out** is for someone on the team; **Send out** is for clients or other studios and records the courier and tracking number. **Editing panels** lists each editing computer with its specs, who is using it and for what. It has its own log and Excel download.
+
+Both sides use the same database tables. Non-production records are marked `"seg": "np"` in `data`, so no extra setup is needed.
+
 ## Making changes
 
 Edit the files and push to GitHub. Pages republishes in about a minute, and installed copies pick up the new version the next time they're opened.

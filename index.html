@@ -71,7 +71,7 @@ table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
 td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 td:first-child,th:first-child{width:40px}
-#inv td:last-child{text-align:right}
+#inv td:last-child,#ninv td:last-child{text-align:right}
 .tag{font-weight:800;white-space:nowrap}
 .badge{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;border:1.5px solid currentColor;white-space:nowrap}
 .b-in{color:var(--ok)}.b-out{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}.b-rep{color:var(--warn)}.b-ret{color:var(--mute)}
@@ -119,8 +119,8 @@ dialog form{padding:22px;display:grid;gap:12px}
 .msg{color:var(--rec-ink);font-weight:600;min-height:1em;margin:0}
 .dfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .dfoot .left{margin-right:auto}
-#co-items{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
-#co-items li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+#co-items,.mitems{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+#co-items li,.mitems li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:50;max-width:calc(100vw - 24px)}
 #toast button{border-color:var(--bg);color:var(--bg)}
 #toast[hidden]{display:none}
@@ -159,7 +159,7 @@ body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:n
   radial-gradient(32vmax 28vmax at 86% 82%,var(--blob-b),transparent 70%);
  filter:blur(8px);animation:drift 40s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(3vmax,-2vmax,0) scale(1.06)}}
-.glass,header,.card,.empty,.pkbox,.note,#invwrap,#v-log table,.selbar,dialog,#toast{
+.glass,header,.card,.empty,.pkbox,.note,#invwrap,#ninvwrap,#v-log table,#v-nplog table,.selbar,dialog,#toast{
  background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
  border:1px solid var(--glass-edge);
  box-shadow:inset 0 1px 0 var(--glass-shine),inset 0 -1px 0 var(--glass-line),0 10px 34px -12px var(--glass-shadow)}
@@ -175,7 +175,7 @@ nav a[aria-current]{background:var(--glass-hi);color:var(--ink);box-shadow:inset
 .navend button:hover{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.14))}
 .note{border-radius:16px;margin:0 clamp(8px,1.4vw,16px)}
 .card,.empty,.pkbox{border-radius:22px}
-#invwrap,#v-log table{border-radius:22px;padding:6px 14px}
+#invwrap,#ninvwrap,#v-log table,#v-nplog table{border-radius:22px;padding:6px 14px}
 #v-log table{border-collapse:separate;border-spacing:0}
 th{border-bottom:1px solid var(--glass-line)}
 tbody tr:last-child td{border-bottom:0}
@@ -206,7 +206,7 @@ dialog::backdrop{background:rgb(16 17 20/.35);-webkit-backdrop-filter:blur(6px);
  :root{--glass:light-dark(rgb(255 255 255/.9),rgb(34 36 41/.94));--glass-hi:light-dark(#fff,#30333a)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 @media(prefers-reduced-transparency:reduce){:root{--glass:var(--bg);--glass-hi:var(--bg)}body::before{display:none}}
-@media(max-width:600px){header{border-radius:22px;margin:8px}nav{width:auto}#invwrap,#v-log table{padding:4px 12px}.selbar{border-radius:20px}}
+@media(max-width:600px){header{border-radius:22px;margin:8px}nav{width:auto}#invwrap,#ninvwrap,#v-log table,#v-nplog table{padding:4px 12px}.selbar{border-radius:20px}}
 @media print{body::before{display:none}}
 /* ---------- account corner ---------- */
 header{z-index:20}
@@ -273,6 +273,15 @@ header{z-index:20}
 .more-menu{width:min(230px,calc(100vw - 24px))}
 .more-menu .dl,.more-menu .pr{display:none}
 body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
+.segsw{display:inline-flex;gap:4px;padding:4px;flex:none;border-radius:99px;border:1px solid light-dark(rgb(43 26 14/.2),rgb(251 238 227/.22));background:light-dark(rgb(255 255 255/.28),rgb(0 0 0/.22))}
+.navrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px}.navrow nav{margin-top:0;min-width:0;max-width:100%}
+.segsw button{min-height:38px;border:0;background:transparent;box-shadow:none;color:var(--on-head)}
+.segsw button[aria-pressed=true]{background:light-dark(rgb(255 255 255/.85),rgb(251 238 227/.9));color:#2b1a0e;box-shadow:0 2px 10px -4px rgb(0 0 0/.45)}
+.b-sent{border-color:transparent;background:light-dark(#d5e4fb,#2b456e);color:light-dark(#1d3f73,#dbe8ff)}
+.specs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0;font-size:15px}
+.specs dt{color:var(--mute)}.specs dd{margin:0;overflow-wrap:anywhere}
+.usebox{border-top:1px solid var(--line);padding-top:10px}
+.card .row{align-self:end}
 .rowacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .tnew{display:grid;gap:12px}
 @media(max-width:600px){.rowacts{justify-content:flex-start}}
@@ -298,13 +307,14 @@ body.hasdl .more-menu .dl,body.app .more-menu .pr{display:flex}
   <div class="top">
    <div><h1><span class="dot"></span>Equiption</h1><p class="lede">Track and store production equipment hassle free.</p></div>
    <div class="stats">
-    <div class="stat"><b id="s-items">–</b><span>items</span></div>
-    <div class="stat"><b id="s-out">–</b><span>out now</span></div>
+    <div class="stat"><b id="s-items">–</b><span id="s-items-l">items</span></div>
+    <div class="stat"><b id="s-out">–</b><span id="s-out-l">out now</span></div>
     <div class="stat" id="s-over-w"><b id="s-over">–</b><span>overdue</span></div>
-    <div class="stat"><b id="s-lists">–</b><span>shoot lists</span></div>
+    <div class="stat"><b id="s-lists">–</b><span id="s-lists-l">shoot lists</span></div>
    </div>
   </div>
-  <nav aria-label="Sections"><a href="#inventory">Inventory</a><a href="#out">Out now<span id="t-out"></span></a><a href="#lists">Shoot lists</a><a href="#log">Log</a><span class="navend"><button id="install" hidden>Install as app</button></span></nav>
+  <div class="navrow"><div class="segsw" id="segsw" role="group" aria-label="Equipment type"><button type="button" data-seg="prod">Production</button><button type="button" data-seg="np">Non-production</button></div>
+  <nav aria-label="Sections"><a href="#inventory" data-seg="prod">Inventory</a><a href="#out" data-seg="prod">Out now<span id="t-out"></span></a><a href="#lists" data-seg="prod">Shoot lists</a><a href="#log" data-seg="prod">Log</a><a href="#drives" data-seg="np">Inventory</a><a href="#sent" data-seg="np">Out &amp; sent<span id="t-nout"></span></a><a href="#panels" data-seg="np">Editing panels</a><a href="#nplog" data-seg="np">Log</a><span class="navend"><button id="install" hidden>Install as app</button></span></nav></div>
  </div>
 </header>
 <p id="note" class="band note" hidden></p>
@@ -396,6 +406,57 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
  <table id="log" class="stack"><thead><tr><th>Out</th><th>Back</th><th>Person</th><th>Shoot</th><th>Gear</th><th></th></tr></thead><tbody></tbody></table>
 </section>
 
+<!-- ===== Non-production ===== -->
+<section id="v-drives" hidden>
+ <div class="bar invbar">
+  <input id="nq" type="search" placeholder="Search name, label, project or person" aria-label="Search non-production items">
+  <select id="nftype" aria-label="Type"><option value="">All types</option></select>
+  <select id="nfst" aria-label="Status"><option value="">Any status</option><option value="in">Available</option><option value="out">Checked out</option><option value="sent">Sent out</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select>
+  <div class="addrow"><button id="nadd" class="pri">Add item</button><div class="more"><button type="button" class="more-btn" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="nmore-menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+   <div class="acct-menu more-menu" id="nmore-menu" role="menu" aria-label="More options" hidden>
+    <button type="button" role="menuitem" id="nbulk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M18 13v8M14 17h8"/></svg>Bulk add</button>
+    <button type="button" role="menuitem" id="nxl" class="dl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download Excel</button>
+   </div></div></div>
+ </div>
+ <div id="nselbar" class="selbar" hidden>
+  <b id="nseln"></b><button id="nsel-out" class="rec">Check out</button><button id="nsel-sent">Send out</button><button id="nsel-clr" class="ghost">Clear</button>
+ </div>
+ <div id="nempty" class="empty" hidden>
+  <h2>Track your drives</h2>
+  <p>Add each hard drive and SSD once. Check them out to your team, send them out to clients, and always know where each one is and what's on it.</p>
+  <div class="row"><button class="pri" id="nempty-add">Add first item</button><button id="nempty-bulk">Bulk add</button></div>
+ </div>
+ <div id="ninvwrap" hidden>
+  <p id="ncount" class="sub"></p>
+  <table id="ninv" class="stack"><thead><tr><th><input type="checkbox" id="nall" aria-label="Select all shown"></th><th>Item</th><th>Label</th><th>Type</th><th>What's on it</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+ </div>
+</section>
+
+<section id="v-sent" hidden>
+ <div class="sechead"><h2>Out &amp; sent</h2><div class="row"><button id="nout-new" class="rec">New check-out</button><button id="nsent-new">Send out</button></div></div>
+ <div class="seg" id="nkind" role="group" aria-label="Show" style="margin-bottom:16px"><button type="button" class="sm" data-k="" aria-pressed="true">All</button><button type="button" class="sm" data-k="out" aria-pressed="false">Checked out</button><button type="button" class="sm" data-k="sent" aria-pressed="false">Sent out</button></div>
+ <div id="ncards" class="cards"></div>
+</section>
+
+<section id="v-panels" hidden>
+ <div class="sechead"><h2>Editing panels</h2><button id="p-new" class="pri">Add panel</button></div>
+ <div id="pcards" class="cards"></div>
+</section>
+
+<section id="v-nplog" hidden>
+ <div class="sechead"><h2>Non-production log</h2></div>
+ <div class="bar">
+  <input id="nl-day" type="date" aria-label="Show what was out on this day">
+  <select id="nl-kind" aria-label="Kind"><option value="">Everything</option><option value="out">Checked out</option><option value="sent">Sent out</option><option value="panel">Editing panels</option></select>
+  <select id="nl-person" aria-label="Person"><option value="">Everyone</option></select>
+  <input id="nl-q" type="search" placeholder="Search item or project" aria-label="Search log">
+  <button id="nl-clr" class="ghost">Reset</button>
+  <button id="nxl-log" class="dl">Download Excel</button>
+ </div>
+ <p class="sub" id="nl-count"></p>
+ <table id="nlog" class="stack"><thead><tr><th>Kind</th><th>From</th><th>Back</th><th>Person</th><th>Project</th><th>Items</th><th></th></tr></thead><tbody></tbody></table>
+</section>
+
 </div></main>
 
 <dialog id="dlg-item"><form id="f-item">
@@ -446,13 +507,85 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
  <div class="dfoot"><button type="button" class="x">Cancel</button><button class="rec">Check out</button></div>
 </form></dialog>
 
+<dialog id="dlg-nitem"><form id="f-nitem">
+ <h3 id="n-title">Add item</h3>
+ <label>Name<input id="n-name" required placeholder="Seagate Expansion" autocomplete="off"></label>
+ <div class="g2" style="align-items:start">
+  <label>Type<select id="n-type"></select><input id="n-type-new" hidden placeholder="New type name" aria-label="New type name" autocomplete="off"></label>
+  <label>Capacity<input id="n-cap" placeholder="4 TB" autocomplete="off"></label>
+  <label>Label or number<input id="n-tag" placeholder="HDD-07" autocomplete="off"></label>
+  <label>Serial number<input id="n-serial" autocomplete="off"></label>
+  <label>Condition<select id="n-cond"><option value="mint">Mint</option><option value="good">Good</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
+  <label>Stored in<input id="n-loc" placeholder="Drawer 2" autocomplete="off"></label>
+ </div>
+ <label>What's on it<input id="n-contents" placeholder="Brand shoot raw footage, backup 1" autocomplete="off"></label>
+ <label>Notes<textarea id="n-notes" rows="2"></textarea></label>
+ <p class="msg" id="n-msg"></p>
+ <div class="dfoot"><button type="button" id="n-del" class="ghost left">Delete item</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="dlg-nbulk"><form id="f-nbulk">
+ <h3>Bulk add</h3>
+ <p class="sub" style="margin:0">One item per line: name, type, capacity, label, serial, what's on it. Only the name is required. You can paste straight from a spreadsheet.</p>
+ <textarea id="nb-text" rows="9" placeholder="Seagate Expansion, HDD, 4 TB, HDD-07&#10;Samsung T7, SSD, 1 TB, SSD-02"></textarea>
+ <p class="msg" id="nb-msg"></p>
+ <div class="dfoot"><button type="button" class="x">Cancel</button><button class="pri" id="nb-go">Add items</button></div>
+</form></dialog>
+
+<dialog id="dlg-mv"><form id="f-mv">
+ <h3 id="m-title">Check out</h3>
+ <div class="g2">
+  <label><span id="m-person-l">Taken by</span><input id="m-person" required autocomplete="off"></label>
+  <label>Project<input id="m-shoot" list="shoots" autocomplete="off"></label>
+  <label class="m-sent">Sent with<input id="m-via" placeholder="Courier, rider or by hand" autocomplete="off"></label>
+  <label class="m-sent">Tracking number<input id="m-track" autocomplete="off"></label>
+  <label><span id="m-out-l">Out at</span><input id="m-out" type="datetime-local" required></label>
+  <label><span id="m-due-l">Due back</span><input id="m-due" type="datetime-local"></label>
+ </div>
+ <ul id="m-items" class="mitems"></ul>
+ <select id="m-add" aria-label="Add an item"></select>
+ <label>Notes<input id="m-notes" autocomplete="off"></label>
+ <p class="msg" id="m-msg"></p>
+ <div class="dfoot"><button type="button" class="x">Cancel</button><button class="rec" id="m-go">Check out</button></div>
+</form></dialog>
+
+<dialog id="dlg-panel"><form id="f-panel">
+ <h3 id="p-title">Add editing panel</h3>
+ <div class="g2">
+  <label>Name<input id="p-name" required placeholder="Edit panel 1" autocomplete="off"></label>
+  <label>Room or desk<input id="p-loc" autocomplete="off"></label>
+  <label>Processor<input id="p-cpu" autocomplete="off"></label>
+  <label>Graphics card<input id="p-gpu" autocomplete="off"></label>
+  <label>Memory (RAM)<input id="p-ram" autocomplete="off"></label>
+  <label>Storage<input id="p-disk" autocomplete="off"></label>
+  <label>Monitor<input id="p-mon" autocomplete="off"></label>
+  <label>Condition<select id="p-cond"><option value="good">Working</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
+ </div>
+ <label>Software<input id="p-soft" placeholder="Premiere Pro, DaVinci Resolve" autocomplete="off"></label>
+ <label>Notes<textarea id="p-notes" rows="2"></textarea></label>
+ <p class="msg" id="p-msg"></p>
+ <div class="dfoot"><button type="button" id="p-del" class="ghost left">Delete panel</button><button type="button" class="x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="dlg-use"><form id="f-use">
+ <div><h3>Start using</h3><p class="sub" id="u-what" style="margin:4px 0 0"></p></div>
+ <div class="g2">
+  <label>Editor<input id="u-person" list="people" required autocomplete="off"></label>
+  <label>Project<input id="u-shoot" list="shoots" autocomplete="off"></label>
+  <label>From<input id="u-out" type="datetime-local" required></label>
+  <label>Until (optional)<input id="u-due" type="datetime-local"></label>
+ </div>
+ <p class="msg" id="u-msg"></p>
+ <div class="dfoot"><button type="button" class="x">Cancel</button><button class="rec">Start using</button></div>
+</form></dialog>
+
 <dialog id="dlg-copy"><form id="f-copy">
  <h3>Copy this text</h3>
  <textarea id="c-text" rows="14" readonly></textarea>
  <div class="dfoot"><button type="button" class="x pri">Done</button></div>
 </form></dialog>
 
-<datalist id="cats"></datalist><datalist id="people"></datalist><datalist id="shoots"></datalist>
+<datalist id="cats"></datalist><datalist id="people"></datalist><datalist id="shoots"></datalist><datalist id="recips"></datalist>
 <div id="toast" hidden role="status"></div>
 <div id="printarea"></div>
 
@@ -461,8 +594,8 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['Camera','Lens','Lighting','Grip','Audio','Monitor','Power','Media','Cables','Support','Accessories'];
-const VIEWS=['inventory','out','lists','log'];
-const S={items:new Map(),cos:new Map(),lists:new Map(),sel:new Set(),cur:null,coItems:[],ready:{},loaded:false};
+const PV=['inventory','out','lists','log'],NV=['drives','sent','panels','nplog'],VIEWS=[...PV,...NV];
+const S={items:new Map(),cos:new Map(),lists:new Map(),nitems:new Map(),ncos:new Map(),nsel:new Set(),seg:'prod',sel:new Set(),cur:null,coItems:[],ready:{},loaded:false};
 let db=null;
 
 const pad=n=>String(n).padStart(2,'0');
@@ -473,7 +606,7 @@ const parseDay=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new D
 const fmt=ms=>ms?new Date(ms).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 const fmtDay=s=>{const d=parseDay(s);return d?d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',year:'numeric'}):''};
 const label=d=>d?`${d.tag?d.tag+'  ':''}${d.name}${d.qty>1?' ×'+d.qty:''}`:'Removed item';
-const nameOf=(i,c)=>S.items.has(i)?label(S.items.get(i)):(c?.itemNames?.[i]||'Removed item');
+const nameOf=(i,c)=>S.items.has(i)||S.nitems.has(i)?label(S.items.get(i)||S.nitems.get(i)):(c?.itemNames?.[i]||'Removed item');
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const cmp=(a,b)=>catIdx(a.category)-catIdx(b.category)||String(a.category||'').localeCompare(b.category||'')||String(a.tag||'').localeCompare(b.tag||'',undefined,{numeric:true})||String(a.name||'').localeCompare(b.name||'');
@@ -489,7 +622,7 @@ async function save(fn){
  try{await fn();return true}catch(e){
   const c=e?.code;toast(c==='forbidden'?'You have view-only access. Ask the person who runs Equiption to make you an editor.':c==='offline'?"Not saved: can't reach the server. Check your internet connection and try again.":c==='quota_exceeded'?'The database is full: '+(e.message||''):'Could not save ('+(c||e?.message||'error')+'). Try again.');return false}}
 
-function holders(){const m=new Map();for(const [cid,c] of S.cos){const r=c.returned||{};for(const i of c.itemIds||[])if(!r[i])m.set(i,{cid,c})}return m}
+function holders(cos=S.cos){const m=new Map();for(const [cid,c] of cos){const r=c.returned||{};for(const i of c.itemIds||[])if(!r[i])m.set(i,{cid,c})}return m}
 const isActive=c=>(c.itemIds||[]).some(i=>!(c.returned||{})[i]);
 const backAt=c=>{if(isActive(c))return null;const v=Object.values(c.returned||{});return v.length?Math.max(...v):c.outAt};
 function allCats(){const s=new Set(CATS.filter(c=>[...S.items.values()].some(d=>d.category===c)));for(const d of S.items.values())if(d.category)s.add(d.category);return [...s].sort((a,b)=>catIdx(a)-catIdx(b)||a.localeCompare(b))}
@@ -507,17 +640,21 @@ function badge(d,h){
 function conflict(d,h){if(h)return `<span class="badge b-out">With ${esc(h.c.person)}</span>`;if(d.condition==='repair')return '<span class="badge b-rep">In repair</span>';if(d.condition==='retired')return '<span class="badge b-ret">Retired</span>';if(d.condition==='attn')return '<span class="badge b-rep">Check</span>';return ''}
 
 /* ---------- render ---------- */
-function render(){rStats();rInv();rOut();rLists();rLog();rData()}
+function render(){rStats();rInv();rOut();rLists();rLog();rData();rNp()}
 function rStats(){
+ const nact=[...S.ncos.values()].filter(c=>c.kind!=='panel'&&isActive(c));$('#t-nout').textContent=nact.length||'';
+ $('#s-items-l').textContent='items';$('#s-out-l').textContent=S.seg==='np'?'out or sent':'out now';$('#s-lists-l').textContent=S.seg==='np'?'panels free':'shoot lists';
  const H=holders(),act=[...S.cos.values()].filter(isActive),now=Date.now(),over=act.filter(c=>c.dueAt&&c.dueAt<now).length;
+ $('#t-out').textContent=act.length?act.length:'';
+ if(S.seg==='np')return nStats();
  $('#s-items').textContent=S.items.size;$('#s-out').textContent=H.size;$('#s-over').textContent=over;$('#s-lists').textContent=S.lists.size;
- $('#s-over-w').classList.toggle('hot',over>0);$('#t-out').textContent=act.length?act.length:'';
+ $('#s-over-w').classList.toggle('hot',over>0);
 }
 function rData(){
  const cs=allCats();setList($('#cats'),[...new Set([...CATS,...cs])]);
- const cos=[...S.cos.values()].sort((a,b)=>(b.outAt||0)-(a.outAt||0));
+ const cos=[...S.cos.values(),...[...S.ncos.values()].filter(c=>c.kind!=='sent')].sort((a,b)=>(b.outAt||0)-(a.outAt||0));
  setList($('#people'),[...new Set([...(window.platform?.me?.().team||[]),...cos.map(c=>c.person)].filter(Boolean))]);
- setList($('#shoots'),[...new Set([...cos.map(c=>c.shoot),...[...S.lists.values()].map(l=>l.name)].filter(Boolean))].slice(0,60));
+ setList($('#shoots'),[...new Set([...cos.map(c=>c.shoot),...[...S.ncos.values()].map(c=>c.shoot),...[...S.lists.values()].map(l=>l.name)].filter(Boolean))].slice(0,60));
 }
 function rInv(){
  const H=holders(),q=$('#q').value.trim().toLowerCase(),fc=$('#fcat').value,fs=$('#fst').value;
@@ -582,9 +719,15 @@ function rLists(){
 }
 
 /* ---------- routing ---------- */
+const lastView={prod:'inventory',np:'drives'};
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'inventory';
- for(const x of VIEWS){$('#v-'+x).hidden=x!==v;const a=$(`nav a[href="#${x}"]`);if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
-addEventListener('hashchange',route);route();
+ S.seg=NV.includes(v)?'np':'prod';lastView[S.seg]=v;
+ for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+ for(const a of document.querySelectorAll('nav a')){a.hidden=a.dataset.seg!==S.seg;if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ for(const b of $('#segsw').children)b.setAttribute('aria-pressed',String(b.dataset.seg===S.seg));
+ rStats()}
+$('#segsw').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(b)location.hash=lastView[b.dataset.seg]});
+addEventListener('hashchange',route);
 
 /* ---------- dialogs ---------- */
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target.closest('.x'))d.close()});
@@ -845,23 +988,207 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
   else if(st==='installed'&&d.install.open){b.textContent='Open app';b.hidden=false;b.onclick=()=>d.install.open().catch(()=>{})}else b.hidden=true};
  try{show(await d.install.state())}catch{}})();
 
+/* ==================== non-production: drives, sent out, editing panels ==================== */
+const TYPES=['HDD','SSD','Memory card','USB drive'],KIND={out:'Checked out',sent:'Sent out',panel:'Panel in use'};
+const typeIdx=t=>{const i=TYPES.indexOf(t);return i<0?99:i};
+const ncmp=(a,b)=>typeIdx(a.category)-typeIdx(b.category)||String(a.category||'').localeCompare(b.category||'')||String(a.tag||'').localeCompare(b.tag||'',undefined,{numeric:true})||String(a.name||'').localeCompare(b.name||'',undefined,{numeric:true});
+const nthings=()=>[...S.nitems].filter(([,d])=>d.kind!=='panel').sort((a,b)=>ncmp(a[1],b[1]));
+const npanels=()=>[...S.nitems].filter(([,d])=>d.kind==='panel').sort((a,b)=>String(a[1].name||'').localeCompare(b[1].name||'',undefined,{numeric:true}));
+const nTypes=()=>[...new Set(nthings().map(([,d])=>d.category).filter(Boolean))].sort((a,b)=>typeIdx(a)-typeIdx(b)||a.localeCompare(b));
+const isLate=c=>!!c.dueAt&&c.dueAt<Date.now();
+const myName=()=>window.platform?.me?.().name||lsGet('gr-person')||'';
+const copyOf=o=>JSON.parse(JSON.stringify(o));
+
+function nStats(){const H=holders(S.ncos),ps=npanels(),act=[...S.ncos.values()].filter(isActive),late=act.filter(isLate).length;
+ $('#s-items').textContent=nthings().length;$('#s-out').textContent=nthings().filter(([id])=>H.has(id)).length;$('#s-over').textContent=late;
+ const free=ps.filter(([id,d])=>!H.has(id)&&!['repair','retired'].includes(d.condition)).length;$('#s-lists').textContent=free;$('#s-lists-l').textContent=free===1?'panel free':'panels free';$('#s-over-w').classList.toggle('hot',late>0)}
+function rNp(){rNinv();rNout();rPanels();rNlog();setList($('#recips'),[...new Set([...S.ncos.values()].filter(c=>c.kind==='sent').map(c=>c.person).filter(Boolean))])}
+
+function nBadge(d,h){if(!h)return badge(d);const c=h.c,sent=c.kind==='sent';
+ return `<span class="badge ${isLate(c)?'b-out':sent?'b-sent':'b-out'}">${isLate(c)?(sent?'Sent out, overdue':'Overdue'):KIND[c.kind]}</span><div class="sub">${sent?'to ':''}${esc(c.person)}${c.shoot?' · '+esc(c.shoot):''}<br>since ${esc(fmt(c.outAt))}</div>`}
+function rNinv(){
+ const H=holders(S.ncos),q=$('#nq').value.trim().toLowerCase(),fs=$('#nfst').value,all=nthings();
+ setOpts($('#nftype'),nTypes().map(c=>[c,c]),'All types');const ft=$('#nftype').value;
+ for(const id of [...S.nsel])if(!S.nitems.has(id))S.nsel.delete(id);
+ const rows=all.map(([id,d])=>({id,d,h:H.get(id)})).filter(({d,h})=>(!ft||d.category===ft)
+  &&(fs==='out'||fs==='sent'?h?.c.kind===fs:match(fs,d,h))
+  &&(!q||[d.name,d.tag,d.serial,d.category,d.capacity,d.contents,d.location,d.notes,h?.c.person,h?.c.shoot,h?.c.tracking].join(' ').toLowerCase().includes(q)));
+ $('#nempty').hidden=!(S.loaded&&!all.length);$('#ninvwrap').hidden=!all.length;S.nshown=rows.map(r=>r.id);
+ $('#ninv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.nsel.has(id)?' checked':''}></td><td><b>${esc(d.name)}</b>${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}${d.capacity?`<div class="sub">${esc(d.capacity)}</div>`:''}</td><td>${esc(d.contents)}</td><td>${nBadge(d,h)}</td><td><div class="rowacts">${h?'<button class="sm back">Mark back</button>':d.condition==='retired'?'':'<button class="sm mout">Check out</button><button class="sm msent">Send out</button>'}<button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="6" class="sub">Nothing matches these filters.</td></tr>';
+ $('#ncount').textContent=`${rows.length} of ${all.length} items`;$('#nall').checked=rows.length>0&&rows.every(r=>S.nsel.has(r.id));rNsel()}
+function rNsel(){$('#nselbar').hidden=!S.nsel.size;$('#nseln').textContent=`${S.nsel.size} selected`}
+
+let nkind='';
+function rNout(){
+ const act=[...S.ncos].filter(([,c])=>c.kind!=='panel'&&isActive(c)&&(!nkind||c.kind===nkind)).sort((a,b)=>(a[1].dueAt||9e15)-(b[1].dueAt||9e15)||(a[1].outAt||0)-(b[1].outAt||0));
+ $('#ncards').innerHTML=act.map(([cid,c])=>{const r=c.returned||{},sent=c.kind==='sent',late=isLate(c);
+  return `<article class="card${late?' over':''}" data-cid="${esc(cid)}"><div class="chead"><div><h3>${esc(c.person)}</h3>${c.shoot?`<div class="sub">${esc(c.shoot)}</div>`:''}</div><span class="badge ${late?'b-out':sent?'b-sent':'b-in'}">${late?'Overdue':KIND[c.kind]}</span></div>
+  <div class="sub">${sent?'Sent':'Out'} ${esc(fmt(c.outAt))}${sent&&c.recordedBy?` by ${esc(c.recordedBy)}`:''}${c.dueAt?`<br>${sent?'Expected':'Due'} back ${esc(fmt(c.dueAt))}`:''}${c.via?`<br>Sent with ${esc(c.via)}`:''}${c.tracking?`<br>Tracking ${esc(c.tracking)}`:''}</div>
+  <ul class="gear">${(c.itemIds||[]).map(i=>`<li data-i="${esc(i)}" class="${r[i]?'back':''}"><span>${esc(nameOf(i,c))}</span>${r[i]?`<span class="sub">Back ${esc(fmt(r[i]))}</span>`:'<button class="sm ret">Mark back</button>'}</li>`).join('')}</ul>
+  ${c.notes?`<div class="sub">${esc(c.notes)}</div>`:''}<div class="row"><button class="pri ret-all">All back</button></div></article>`}).join('')
+  ||`<div class="empty" style="grid-column:1/-1"><h2>${nkind==='sent'?'Nothing is sent out':nkind==='out'?'Nothing is checked out':'Everything is in house'}</h2><p>Check out a drive when someone on the team takes it. Send it out when it goes to a client or another studio.</p></div>`}
+
+const SPECS=[['cpu','Processor'],['gpu','Graphics'],['ram','Memory'],['disk','Storage'],['mon','Monitor'],['soft','Software']];
+function rPanels(){const H=holders(S.ncos),ps=npanels();
+ $('#pcards').innerHTML=ps.map(([id,d])=>{const h=H.get(id),c=h?.c,late=c&&isLate(c),sp=SPECS.filter(([k])=>d[k]);
+  const b=c?`<span class="badge b-out">${late?'Over time':'In use'}</span>`:d.condition==='repair'?'<span class="badge b-rep">In repair</span>':d.condition==='retired'?'<span class="badge b-ret">Retired</span>':'<span class="badge b-in">Free</span>';
+  return `<article class="card${late?' over':''}" data-id="${esc(id)}"><div class="chead"><div><h3>${esc(d.name)}</h3>${d.location?`<div class="sub">${esc(d.location)}</div>`:''}</div>${b}</div>
+  ${d.condition==='attn'?'<div class="warn">Needs attention</div>':''}${sp.length?`<dl class="specs">${sp.map(([k,l])=>`<dt>${l}</dt><dd>${esc(d[k])}</dd>`).join('')}</dl>`:''}${d.notes?`<div class="sub">${esc(d.notes)}</div>`:''}
+  ${c?`<div class="usebox"><b>${esc(c.person)}</b>${c.shoot?' · '+esc(c.shoot):''}<div class="sub">Since ${esc(fmt(c.outAt))}${c.dueAt?`<br>Until ${esc(fmt(c.dueAt))}`:''}</div></div>`:''}
+  <div class="row">${c?'<button class="pri pfree">Free up</button>':['repair','retired'].includes(d.condition)?'':'<button class="rec puse">Start using</button>'}<button class="pedit">Edit</button></div></article>`}).join('')
+  ||(S.loaded?'<div class="empty" style="grid-column:1/-1"><h2>Editing panels</h2><p>Add each editing computer in the office with its specs. Then see at a glance which are free, who is on which one, and for what project.</p></div>':'')}
+
+function nLogRows(){
+ const pe=$('#nl-person'),day=parseDay($('#nl-day').value),q=$('#nl-q').value.trim().toLowerCase(),k=$('#nl-kind').value;
+ const all=[...S.ncos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0));
+ setOpts(pe,[...new Set(all.map(([,c])=>c.person).filter(Boolean))].sort().map(p=>[p,p]),'Everyone');
+ const ds=day?.getTime(),de=day?new Date(day.getFullYear(),day.getMonth(),day.getDate()+1).getTime():0;
+ return all.filter(([,c])=>{if(k&&c.kind!==k||pe.value&&c.person!==pe.value)return false;
+  if(day){const b=backAt(c);if(!(c.outAt<de&&(b==null||b>=ds)))return false}
+  return !q||[c.shoot,c.notes,c.person,c.via,c.tracking,...(c.itemIds||[]).map(i=>nameOf(i,c))].join(' ').toLowerCase().includes(q)})}
+function rNlog(){const rows=nLogRows();
+ $('#nl-count').textContent=`${rows.length} record${rows.length===1?'':'s'}${$('#nl-day').value?` active on ${fmtDay($('#nl-day').value)}`:''}`;
+ $('#nlog tbody').innerHTML=rows.slice(0,300).map(([cid,c])=>{const b=backAt(c),r=c.returned||{},left=(c.itemIds||[]).filter(i=>!r[i]).length;
+  return `<tr data-cid="${esc(cid)}"><td>${esc(c.kind==='panel'?'Editing panel':KIND[c.kind])}</td><td>${esc(fmt(c.outAt))}</td><td>${b?esc(fmt(b)):`<span class="badge ${c.kind==='sent'?'b-sent':'b-out'}">${c.kind==='panel'?'In use':left+' still '+(c.kind==='sent'?'away':'out')}</span>`}</td><td><b>${esc(c.person)}</b></td><td>${esc(c.shoot)}</td><td>${(c.itemIds||[]).map(i=>esc(nameOf(i,c))).join('<br>')}</td><td><button class="sm ghost ldel" aria-label="Delete this record">Delete</button></td></tr>`}).join('')
+  ||`<tr><td colspan="7" class="sub">${S.ncos.size?'No records match.':'Nothing here yet. Check-outs, sent drives and panel use all show up here.'}</td></tr>`}
+
+/* returning things, with undo */
+async function nBack(cid,ids,msg){const c=S.ncos.get(cid);if(!c)return;const old=copyOf(c),now=Date.now(),r=c.returned||{};
+ const p=Object.fromEntries((ids||c.itemIds||[]).filter(i=>!r[i]).map(i=>[i,now]));
+ if(await save(()=>db.doc('checkouts/'+cid).update({returned:p})))toast(msg,()=>save(()=>db.doc('checkouts/'+cid).set(old)))}
+
+/* add or edit a drive */
+let nid=null;
+function openNitem(id){nid=id||null;const d=id?S.nitems.get(id):{category:$('#nftype').value||'HDD',condition:'good'};
+ $('#n-title').textContent=id?'Edit item':'Add item';$('#n-del').hidden=!id;$('#n-msg').textContent='';
+ const ts=[...new Set([...TYPES,...nTypes(),d.category||'HDD'])];
+ $('#n-type').innerHTML=ts.map(t=>`<option>${esc(t)}</option>`).join('')+`<option value="${NEWCAT}">+ Add new type…</option>`;$('#n-type').value=d.category||'HDD';
+ $('#n-type-new').hidden=true;$('#n-type-new').value='';
+ for(const [k,f] of [['name','name'],['cap','capacity'],['tag','tag'],['serial','serial'],['loc','location'],['contents','contents'],['notes','notes']])$('#n-'+k).value=d[f]||'';
+ $('#n-cond').value=d.condition||'good';$('#dlg-nitem').showModal();$('#n-name').focus()}
+$('#n-type').addEventListener('change',e=>{const n=e.target.value===NEWCAT;$('#n-type-new').hidden=!n;if(n)$('#n-type-new').focus()});
+$('#f-nitem').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$('#n-'+k).value.trim(),id=nid;
+ let type=$('#n-type').value;if(type===NEWCAT){type=v('type-new');if(!type){$('#n-msg').textContent='Type a name for the new type.';return}
+  type=[...TYPES,...nTypes()].find(t=>t.toLowerCase()===type.toLowerCase())||type}
+ const data={seg:'np',kind:'item',name:v('name'),category:type,capacity:v('cap'),tag:v('tag'),serial:v('serial'),condition:$('#n-cond').value,location:v('loc'),contents:v('contents'),notes:v('notes'),updatedAt:Date.now()};
+ if(!data.name){$('#n-msg').textContent='Give the item a name.';return}
+ const dup=data.tag&&[...S.nitems].find(([i,d])=>i!==id&&d.tag&&d.tag.toLowerCase()===data.tag.toLowerCase());
+ if(dup){$('#n-msg').textContent=`${data.tag} is already used by ${dup[1].name}.`;return}
+ if(await save(()=>id?db.doc('items/'+id).update(data):db.collection('items').add({...data,createdAt:Date.now()}))){$('#dlg-nitem').close();toast(id?'Saved':`Added ${data.name}`)}});
+function delButton(btn,msg,dlg,getId){
+ btn.addEventListener('click',async()=>{const id=getId(),old={...S.nitems.get(id)},h=holders(S.ncos).get(id);
+  if(h&&!btn.dataset.sure){msg.textContent=`${old.name} is with ${h.c.person}. Press Delete again to remove it anyway.`;btn.dataset.sure=1;return}
+  delete btn.dataset.sure;
+  if(await save(()=>db.doc('items/'+id).delete())){dlg.close();toast(`Deleted ${old.name}`,()=>save(()=>db.doc('items/'+id).set(old)))}});
+ dlg.addEventListener('close',()=>delete btn.dataset.sure)}
+delButton($('#n-del'),$('#n-msg'),$('#dlg-nitem'),()=>nid);
+
+const openNbulk=()=>{$('#nb-msg').textContent='';$('#dlg-nbulk').showModal();$('#nb-text').focus()};
+$('#f-nbulk').addEventListener('submit',async e=>{e.preventDefault();
+ const lines=$('#nb-text').value.split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':',').map(s=>s.trim())).filter(a=>a[0]&&!/^name$/i.test(a[0]));
+ if(!lines.length){$('#nb-msg').textContent='Paste at least one line.';return}
+ const btn=$('#nb-go');btn.disabled=true;let n=0;
+ for(const [name,type,capacity,tag,serial,...rest] of lines){$('#nb-msg').textContent=`Adding ${n+1} of ${lines.length}…`;
+  const category=[...TYPES,...nTypes()].find(t=>t.toLowerCase()===(type||'').toLowerCase())||type||'HDD';
+  if(!await save(()=>db.collection('items').add({seg:'np',kind:'item',name,category,capacity:capacity||'',tag:tag||'',serial:serial||'',condition:'good',location:'',contents:rest.join(', '),notes:'',createdAt:Date.now(),updatedAt:Date.now()})))break;n++}
+ btn.disabled=false;const left=lines.length-n;
+ if(!left){$('#nb-text').value='';$('#dlg-nbulk').close();toast(`Added ${n} items`)}else $('#nb-msg').textContent=`Added ${n} of ${lines.length}. The rest were not saved.`});
+
+/* check out (to the team) or send out (to a client) */
+let mv={kind:'out',ids:[]};
+function openMv(kind,ids=[]){if(!db)return toast('Not connected to the shared database yet.');
+ const H=holders(S.ncos),sent=kind==='sent';mv={kind,ids:[...new Set(ids)].filter(i=>S.nitems.has(i)&&S.nitems.get(i).condition!=='retired')};
+ const busy=mv.ids.filter(i=>H.has(i)).length;mv.ids=mv.ids.filter(i=>!H.has(i));
+ $('#m-title').textContent=sent?'Send out':'Check out';$('#m-go').textContent=sent?'Send out':'Check out';
+ $('#m-person-l').textContent=sent?'Sent to':'Taken by';$('#m-out-l').textContent=sent?'Sent at':'Out at';$('#m-due-l').textContent=sent?'Expected back':'Due back';
+ $('#m-person').setAttribute('list',sent?'recips':'people');$('#m-person').placeholder=sent?'Client or studio':'Name';$('#m-person').value=sent?'':myName();
+ for(const el of document.querySelectorAll('.m-sent'))el.hidden=!sent;
+ for(const k of ['shoot','via','track','due','notes'])$('#m-'+k).value='';$('#m-out').value=toInput(Date.now());
+ $('#m-msg').textContent=busy?`${busy} already out, so left off this one.`:'';rMv();$('#dlg-mv').showModal();if(sent)$('#m-person').focus()}
+function rMv(){const H=holders(S.ncos),full=d=>label(d)+(d.capacity?` (${d.capacity})`:'');
+ $('#m-items').innerHTML=mv.ids.map(i=>`<li data-i="${esc(i)}"><span>${esc(full(S.nitems.get(i)))}</span><button type="button" class="sm ghost rm">Remove</button></li>`).join('')||'<li class="sub">Nothing added yet. Pick from the menu below.</li>';
+ const av=nthings().filter(([id,d])=>!mv.ids.includes(id)&&!H.has(id)&&d.condition!=='retired');
+ $('#m-add').innerHTML=`<option value="">Add an item (${av.length} available)…</option>`+av.map(([id,d])=>`<option value="${esc(id)}">${esc((d.category||'Other')+' — '+full(d))}</option>`).join('')}
+$('#m-add').addEventListener('change',e=>{if(e.target.value){mv.ids.push(e.target.value);rMv()}});
+$('#m-items').addEventListener('click',e=>{const li=e.target.closest('.rm')&&e.target.closest('li');if(li){mv.ids=mv.ids.filter(i=>i!==li.dataset.i);rMv()}});
+$('#f-mv').addEventListener('submit',async e=>{e.preventDefault();const m=$('#m-msg'),v=k=>$('#m-'+k).value.trim(),{kind,ids}=mv,H=holders(S.ncos),sent=kind==='sent',person=v('person');
+ if(!person){m.textContent=sent?'Who is it going to?':'Who is taking it?';return}
+ if(!ids.length){m.textContent='Add at least one item.';return}
+ if(ids.some(i=>H.has(i)||!S.nitems.has(i))){m.textContent='Someone just took or removed one of these. Remove it and try again.';return}
+ const outAt=fromInput(v('out'))||Date.now(),dueAt=fromInput(v('due'));if(dueAt&&dueAt<outAt){m.textContent=`${sent?'Expected':'Due'} back is before the ${sent?'sent':'out'} time.`;return}
+ const by=coBy(person);if(sent)delete by.takenById;
+ if(await save(()=>db.collection('checkouts').add({seg:'np',kind,person,shoot:v('shoot'),outAt,dueAt,...(sent?{via:v('via'),tracking:v('track')}:{}),notes:v('notes'),itemIds:[...ids],itemNames:Object.fromEntries(ids.map(i=>[i,label(S.nitems.get(i))])),returned:{},createdAt:Date.now(),...by}))){
+  $('#dlg-mv').close();S.nsel.clear();toast(`${ids.length} item${ids.length>1?'s':''} ${sent?'sent':'checked out'} to ${person}`);nkind='';nKindUi();location.hash='sent';render()}});
+
+/* editing panels */
+let pid=null,uid=null;const PF=['name','cpu','gpu','ram','disk','mon','soft','notes'];
+function openPanel(id){pid=id||null;const d=id?S.nitems.get(id):{};$('#p-title').textContent=id?'Edit panel':'Add editing panel';$('#p-del').hidden=!id;$('#p-msg').textContent='';
+ for(const k of PF)$('#p-'+k).value=d[k]||'';$('#p-loc').value=d.location||'';$('#p-cond').value=d.condition||'good';$('#dlg-panel').showModal();$('#p-name').focus()}
+$('#f-panel').addEventListener('submit',async e=>{e.preventDefault();const id=pid,data={seg:'np',kind:'panel',location:$('#p-loc').value.trim(),condition:$('#p-cond').value,updatedAt:Date.now()};
+ for(const k of PF)data[k]=$('#p-'+k).value.trim();
+ if(!data.name){$('#p-msg').textContent='Give the panel a name.';return}
+ if(npanels().some(([i,d])=>i!==id&&d.name.toLowerCase()===data.name.toLowerCase())){$('#p-msg').textContent='There is already a panel with that name.';return}
+ if(await save(()=>id?db.doc('items/'+id).update(data):db.collection('items').add({...data,createdAt:Date.now()}))){$('#dlg-panel').close();toast(id?'Saved':`Added ${data.name}`)}});
+delButton($('#p-del'),$('#p-msg'),$('#dlg-panel'),()=>pid);
+$('#f-use').addEventListener('submit',async e=>{e.preventDefault();const m=$('#u-msg'),id=uid,person=$('#u-person').value.trim(),h=holders(S.ncos).get(id),d=S.nitems.get(id);
+ if(!person){m.textContent='Who is using it?';return}
+ if(!d){m.textContent='This panel was just deleted.';return}
+ if(h){m.textContent=`${h.c.person} just started using it.`;return}
+ const outAt=fromInput($('#u-out').value)||Date.now(),dueAt=fromInput($('#u-due').value);if(dueAt&&dueAt<outAt){m.textContent='Until is before the start time.';return}
+ if(await save(()=>db.collection('checkouts').add({seg:'np',kind:'panel',person,shoot:$('#u-shoot').value.trim(),outAt,dueAt,notes:'',itemIds:[id],itemNames:{[id]:d.name},returned:{},createdAt:Date.now(),...coBy(person)}))){$('#dlg-use').close();toast(`${person} is on ${d.name}`)}});
+$('#pcards').addEventListener('click',e=>{const card=e.target.closest('.card');if(!card)return;const id=card.dataset.id,d=S.nitems.get(id);
+ if(e.target.matches('.pedit'))openPanel(id);
+ if(e.target.matches('.pfree')){const h=holders(S.ncos).get(id);if(h)nBack(h.cid,[id],`${d.name} is free`)}
+ if(e.target.matches('.puse')){uid=id;$('#u-what').textContent=d.name;$('#u-person').value=myName();$('#u-shoot').value='';$('#u-out').value=toInput(Date.now());$('#u-due').value='';$('#u-msg').textContent='';$('#dlg-use').showModal();$('#u-shoot').focus()}});
+$('#p-new').onclick=()=>openPanel();
+
+/* inventory, out & sent and log events */
+for(const id of ['#nq','#nftype','#nfst'])$(id).addEventListener('input',rNinv);
+$('#nadd').onclick=$('#nempty-add').onclick=()=>openNitem();$('#nbulk').onclick=$('#nempty-bulk').onclick=openNbulk;
+$('#ninv tbody').addEventListener('change',e=>{if(!e.target.matches('.pick'))return;const id=e.target.closest('tr').dataset.id;e.target.checked?S.nsel.add(id):S.nsel.delete(id);rNsel();$('#nall').checked=(S.nshown||[]).every(i=>S.nsel.has(i))});
+$('#ninv tbody').addEventListener('click',e=>{const id=e.target.closest('tr')?.dataset.id;if(!id)return;const t=e.target;
+ if(t.matches('.edit'))openNitem(id);if(t.matches('.mout'))openMv('out',[id]);if(t.matches('.msent'))openMv('sent',[id]);
+ if(t.matches('.back')){const h=holders(S.ncos).get(id);if(h)nBack(h.cid,[id],`${S.nitems.get(id).name} is back`)}});
+$('#nall').addEventListener('change',e=>{for(const i of S.nshown||[])e.target.checked?S.nsel.add(i):S.nsel.delete(i);rNinv()});
+$('#nsel-clr').onclick=()=>{S.nsel.clear();rNinv()};$('#nsel-out').onclick=()=>openMv('out',[...S.nsel]);$('#nsel-sent').onclick=()=>openMv('sent',[...S.nsel]);
+$('#nout-new').onclick=()=>openMv('out');$('#nsent-new').onclick=()=>openMv('sent');
+function nKindUi(){for(const b of $('#nkind').children)b.setAttribute('aria-pressed',String(b.dataset.k===nkind))}
+$('#nkind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){nkind=b.dataset.k;nKindUi();rNout()}});
+$('#ncards').addEventListener('click',e=>{const cid=e.target.closest('.card')?.dataset.cid,c=S.ncos.get(cid);if(!c)return;
+ if(e.target.matches('.ret')){const i=e.target.closest('li').dataset.i;nBack(cid,[i],`${nameOf(i,c)} is back`)}
+ if(e.target.matches('.ret-all'))nBack(cid,null,`Everything is back from ${c.person}`)});
+for(const id of ['#nl-day','#nl-kind','#nl-person','#nl-q'])$(id).addEventListener('input',rNlog);
+$('#nl-clr').onclick=()=>{for(const id of ['#nl-day','#nl-kind','#nl-person','#nl-q'])$(id).value='';rNlog()};
+$('#nlog tbody').addEventListener('click',async e=>{if(!e.target.matches('.ldel'))return;const cid=e.target.closest('tr').dataset.cid,old=copyOf(S.ncos.get(cid));
+ if(await save(()=>db.doc('checkouts/'+cid).delete()))toast('Record deleted',()=>save(()=>db.doc('checkouts/'+cid).set(old)))});
+
+/* Excel */
+function nLogSheet(list){const out=[['Kind','From','Back','Person','Project','Item','Label','Due back','Sent with','Tracking','Recorded by','Notes']];
+ for(const [,c] of list)for(const i of c.itemIds||[]){const d=S.nitems.get(i),r=(c.returned||{})[i];out.push([c.kind==='panel'?'Editing panel':KIND[c.kind],dt(c.outAt),r?dt(r):c.kind==='panel'?'In use':'Not back',c.person||'',c.shoot||'',d?.name||c.itemNames?.[i]||'Removed item',d?.tag||'',dt(c.dueAt),c.via||'',c.tracking||'',c.recordedBy||'',c.notes||''])}return out}
+function nInvSheet(){const H=holders(S.ncos);return [['Item','Label','Type','Capacity','Serial',"What's on it",'Condition','Stored in','Status','With','Project','Since','Due back','Notes'],...nthings().map(([id,d])=>{const c=H.get(id)?.c;return [d.name||'',d.tag||'',d.category||'',d.capacity||'',d.serial||'',d.contents||'',COND[d.condition]||'Good',d.location||'',c?KIND[c.kind]:'In house',c?.person||'',c?.shoot||'',dt(c?.outAt),dt(c?.dueAt),d.notes||'']})]}
+function nPanelSheet(){const H=holders(S.ncos);return [['Panel','Room','Processor','Graphics','Memory','Storage','Monitor','Software','Condition','Status','Editor','Project','Since','Notes'],...npanels().map(([id,d])=>{const c=H.get(id)?.c;return [d.name,d.location||'',...SPECS.map(([k])=>d[k]||''),d.condition==='good'?'Working':COND[d.condition]||'Working',c?'In use':['repair','retired'].includes(d.condition)?'Unavailable':'Free',c?.person||'',c?.shoot||'',dt(c?.outAt),d.notes||'']})]}
+const W_NL=[14,17,17,20,22,30,12,17,18,18,16,30],byTime=l=>[...l].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0));
+$('#nxl').onclick=e=>offer(e.currentTarget,`equiption-non-production-${today()}.xlsx`,()=>workbook([['Inventory',nInvSheet(),[30,12,12,10,18,34,16,16,12,20,20,17,17,30]],['Out and sent',nLogSheet(byTime(S.ncos).filter(([,c])=>c.kind!=='panel'&&isActive(c))),W_NL],['Editing panels',nPanelSheet(),[20,16,20,20,12,16,18,30,14,12,18,20,17,30]],['Log',nLogSheet(byTime(S.ncos)),W_NL]]));
+$('#nxl-log').onclick=e=>offer(e.currentTarget,`non-production-log-${$('#nl-day').value||today()}.xlsx`,()=>workbook([['Log',nLogSheet(nLogRows()),W_NL]]));
+
 /* ---------- data ---------- */
-render();
+route();render();
 (async()=>{
  const timer=setTimeout(()=>note('Still connecting to the shared gear database…'),10000);
  try{db=await window.platform?.use?.('db')}catch{db=null}
  if(!db){clearTimeout(timer);note(window.platform?.configured?'Enter your username and team code to open the shared gear list.':'Equiption is not connected to a database yet. Fill in config.js (see README).');return}
- const sub=(name,map)=>db.collection(name).onSnapshot(s=>{
-  map.clear();for(const d of s.docs)map.set(d.id,d.data());
+ // Non-production records share the same tables, marked seg:'np'.
+ const sub=(name,map,np)=>db.collection(name).onSnapshot(s=>{
+  map.clear();np?.clear();for(const d of s.docs){const v=d.data();(np&&v.seg==='np'?np:map).set(d.id,v)}
   if(!s.metadata.fromCache)S.ready[name]=1;
   if(S.ready.items&&S.ready.checkouts&&S.ready.lists&&!S.loaded){S.loaded=true;clearTimeout(timer);note('')}
   render()},e=>{clearTimeout(timer);note(`Could not load ${name} (${e.code}). Reopen the page to try again.`)});
- sub('items',S.items);sub('checkouts',S.cos);sub('lists',S.lists);
+ sub('items',S.items,S.nitems);sub('checkouts',S.cos,S.ncos);sub('lists',S.lists);
 })();
 /* ---------- my check-outs (opened from the account menu) ---------- */
 function myCheckouts(){const me=window.platform?.me?.()||{};if(!me.id)return[];
  const names=new Set([me.name,me.email,me.email.split('@')[0]].filter(Boolean).map(n=>n.toLowerCase()));
- return [...S.cos].filter(([,c])=>c.takenById?c.takenById===me.id:c.takenByEmail&&me.email?c.takenByEmail===me.email:names.has(String(c.person||'').toLowerCase())).sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))}
+ return [...S.cos,...[...S.ncos].filter(([,c])=>c.kind==='out')].filter(([,c])=>c.takenById?c.takenById===me.id:c.takenByEmail&&me.email?c.takenByEmail===me.email:names.has(String(c.person||'').toLowerCase())).sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))}
 window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.className='mylog';
  d.innerHTML=`<form method="dialog"><div class="chead"><h3>My check-outs</h3><button class="sm ghost" aria-label="Close">Close</button></div>
   <p class="sub" id="ml-sum"></p><div class="seg" role="group" aria-label="Show"><button type="button" class="sm" data-f="all" aria-pressed="true">All</button><button type="button" class="sm" data-f="out" aria-pressed="false">Still out</button></div>
@@ -878,7 +1205,7 @@ window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.
  d.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;only=b.dataset.f==='out';d.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()});
  paint();d.showModal()};
 /* three-bar menu next to Add item */
-{const wrap=$('#more'),btn=$('#more-btn'),menu=$('#more-menu');
+for(const wrap of document.querySelectorAll('.more')){const btn=wrap.querySelector('.more-btn'),menu=wrap.querySelector('.more-menu');
  const items=()=>[...menu.querySelectorAll('[role=menuitem]')].filter(b=>b.offsetParent);
  const open=v=>{menu.hidden=!v;btn.setAttribute('aria-expanded',String(v));if(!v)return;
   // Open towards whichever side has room, so it never runs off a phone screen.
@@ -893,7 +1220,7 @@ window.showMyLog=()=>{let only=false;const d=document.createElement('dialog');d.
  wrap.addEventListener('keydown',e=>{if(menu.hidden)return;
   if(e.key==='Escape'){open(false);btn.focus()}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=items(),i=l.indexOf(document.activeElement);l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}})}
-setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut()},60000);
+setInterval(()=>{rStats();if(!$('#v-out').hidden)rOut();if(S.seg==='np')rNp()},60000);
 }
 </script>
 </body>
