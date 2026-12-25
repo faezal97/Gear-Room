@@ -1,7 +1,7 @@
 {
   "name": "Equiption",
   "short_name": "Equiption",
-  "description": "Track and store production equipment hassle free.",
+  "description": "Track and store in house equipment hassle free.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
