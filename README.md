@@ -75,6 +75,21 @@ Both sides use the same database tables. Non-production records are marked `"seg
 - **Space used** on a drive shows how full it is. **Projects on it** lets the app count copies: a project on fewer than two drives is flagged. Drives that are sent out, in repair or retired don't count as safe copies.
 - **Calendar** shows shoots, due dates and editing panel use week by week, on both sides of the app, and flags gear that's needed in two places.
 
+## Google Sheet link
+
+A Google Sheet with the tabs **Production**, **Post_Production** and **Panels** can be kept in step with the app, both ways, within a minute or two.
+
+1. Share the sheet only with your team (**Share → Restricted**). Anyone who can edit it can change the inventory.
+2. In Supabase, run `supabase/sheet-link.sql` in the SQL Editor and copy the link key it shows.
+3. In the sheet, open **Extensions → Apps Script**, replace what's there with `sheet/equiption-sync.gs`, save, and reload the sheet.
+4. Choose **Equiption → 1. Connect** and paste the key. Google asks for permission the first time; choose **Connect** again after allowing it.
+5. Check the **Equiption match** tab, then choose **Equiption → 2. Start syncing**.
+
+- Check-outs are view-only in the sheet. Deleting a row doesn't delete the item; delete it in the app.
+- If the same detail changes on both sides at once, the latest change wins.
+- Sort with **Data → Sort sheet**, not just some of the columns.
+- The key is never stored in this repository. To cut the link, run `delete from public.sheet_key;` in Supabase.
+
 ## Making changes
 
 Edit the files and push to GitHub. Pages republishes in about a minute, and installed copies pick up the new version the next time they're opened.
@@ -86,6 +101,7 @@ Edit the files and push to GitHub. Pages republishes in about a minute, and inst
 | `config.js` | Your Supabase address and public key |
 | `sw.js`, `manifest.webmanifest`, `icons/` | What makes it installable and work offline |
 | `supabase/photos-backups-reminders.sql` | Item photos, nightly backups and the reminder schedule |
+| `supabase/sheet-link.sql`, `sheet/equiption-sync.gs` | The two halves of the Google Sheet link |
 | `supabase/functions/remind/index.ts` | Sends the overdue notifications |
 | `supabase/setup.sql`, `supabase/username-login.sql` | Database tables, access rules, usernames and team code |
 

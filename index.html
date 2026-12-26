@@ -547,6 +547,8 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <label>Quantity in this record<input id="i-qty" type="number" min="1" value="1"></label>
   <label>Condition<select id="i-cond"><option value="mint">Mint</option><option value="good">Good</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
   <label>Stored in<input id="i-loc" placeholder="Shelf B / Case 2" autocomplete="off"></label>
+  <label>Owned by<input id="i-owner" autocomplete="off"></label>
+  <label>Missing parts<input id="i-missing" placeholder="1 battery" autocomplete="off"></label>
  </div>
  <details class="buy" id="i-buy"><summary>Purchase and warranty</summary><div class="g2">
   <label>Price each<input id="i-price" type="number" min="0" step="any" inputmode="decimal"></label>
@@ -603,6 +605,8 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <label>Serial number<input id="n-serial" autocomplete="off"></label>
   <label>Condition<select id="n-cond"><option value="mint">Mint</option><option value="good">Good</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
   <label>Stored in<input id="n-loc" placeholder="Drawer 2" autocomplete="off"></label>
+  <label>Quantity in this record<input id="n-qty" type="number" min="1" value="1"></label>
+  <label>Missing parts<input id="n-missing" autocomplete="off"></label>
  </div>
  <label>What's on it<input id="n-contents" placeholder="Raw footage and project files" autocomplete="off"></label>
  <label>Projects on it<input id="n-projects" placeholder="Brand film, Music video" autocomplete="off"></label>
@@ -655,6 +659,10 @@ XLR cable 25ft, Cables, CBL-XLR, , 8</pre>
   <label>Memory (RAM)<input id="p-ram" autocomplete="off"></label>
   <label>Storage<input id="p-disk" autocomplete="off"></label>
   <label>Monitor<input id="p-mon" autocomplete="off"></label>
+  <label>Keyboard and mouse<input id="p-input" autocomplete="off"></label>
+  <label>Speakers and headphones<input id="p-audio" autocomplete="off"></label>
+  <label>Main user<input id="p-assigned" autocomplete="off"></label>
+  <label>Serial number<input id="p-serial" autocomplete="off"></label>
   <label>Condition<select id="p-cond"><option value="good">Working</option><option value="attn">Needs attention</option><option value="repair">In repair</option><option value="retired">Retired</option></select></label>
  </div>
  <label>Software<input id="p-soft" placeholder="Premiere Pro, DaVinci Resolve" autocomplete="off"></label>
@@ -778,6 +786,7 @@ async function saveItem(k,id,data){if(!db){toast('Not connected to the shared da
 const dayPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const warrSoon=d=>!!d.warranty&&d.condition!=='retired'&&d.warranty>=today()&&d.warranty<=dayPlus(60);
 const warrNote=d=>warrSoon(d)?`<div class="warn">Warranty ends ${esc(fmtDay(d.warranty))}</div>`:'';
+const ownNote=d=>(d.owner?`<div class="sub">Owned by ${esc(d.owner)}</div>`:'')+(d.missing?`<div class="warn">Missing: ${esc(d.missing)}</div>`:'');
 const worth=d=>d.condition==='retired'?0:(+d.price||0)*(d.qty||1),money=n=>n.toLocaleString([],{maximumFractionDigits:2});
 const sumText=ds=>{const t=ds.reduce((a,d)=>a+worth(d),0);return t?` · worth ${money(t)}`:''};
 const BUY=['price','seller','bought','warranty'];
@@ -845,11 +854,11 @@ function rInv(){
  setOpts($('#fcat'),allCats().map(c=>[c,c]),'All categories');
  for(const id of [...S.sel])if(!S.items.has(id))S.sel.delete(id);
  const rows=[...S.items].map(([id,d])=>({id,d,h:H.get(id)})).filter(({d,h})=>
-  (!fc||d.category===fc)&&match(fs,d,h)&&(!q||[d.name,d.tag,d.serial,d.category,d.location,d.notes,h?.c.person,h?.c.shoot].join(' ').toLowerCase().includes(q))
+  (!fc||d.category===fc)&&match(fs,d,h)&&(!q||[d.name,d.tag,d.serial,d.category,d.location,d.owner,d.missing,d.notes,h?.c.person,h?.c.shoot].join(' ').toLowerCase().includes(q))
  ).sort((a,b)=>cmp(a.d,b.d));
  $('#empty').hidden=!(S.loaded&&!S.items.size);$('#invwrap').hidden=!S.items.size;
  S.shown=rows.map(r=>r.id);
- $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><div class="rowacts"><button class="sm tolist" aria-label="Add ${esc(d.name)} to a shoot list">Add to shoot list</button><button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
+ $('#inv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.sel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${ownNote(d)}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}</td><td>${badge(d,h)}</td><td><div class="rowacts"><button class="sm tolist" aria-label="Add ${esc(d.name)} to a shoot list">Add to shoot list</button><button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="5" class="sub">No gear matches these filters.</td></tr>';
  $('#count').textContent=`${rows.length} of ${S.items.size} items${sumText(rows.map(r=>r.d))}`;
  $('#all').checked=rows.length>0&&rows.every(r=>S.sel.has(r.id));
  rSel();
@@ -932,12 +941,12 @@ $('#i-cat-sel').addEventListener('change',e=>{const inp=$('#i-cat');
 function openItem(id){editId=id||null;const d=id?S.items.get(id):{category:$('#fcat').value||'',qty:1,condition:'good'};
  $('#i-title').textContent=id?'Edit item':'Add item';$('#i-del').hidden=!id;$('#i-msg').textContent='';
  $('#i-name').value=d.name||'';$('#i-tag').value=d.tag||'';fillCat(d.category||'');$('#i-serial').value=d.serial||'';
- $('#i-qty').value=d.qty||1;$('#i-cond').value=d.condition||'good';$('#i-loc').value=d.location||'';$('#i-notes').value=d.notes||'';PF_.i.reset(id,d);buyFill('i',d);
+ $('#i-qty').value=d.qty||1;$('#i-cond').value=d.condition||'good';$('#i-loc').value=d.location||'';$('#i-owner').value=d.owner||'';$('#i-missing').value=d.missing||'';$('#i-notes').value=d.notes||'';PF_.i.reset(id,d);buyFill('i',d);
  $('#dlg-item').showModal();$('#i-name').focus()}
 $('#f-item').addEventListener('submit',async e=>{e.preventDefault();
  const v=k=>$('#i-'+k).value.trim();
  let cat=v('cat');const known=allCats().concat(CATS).find(c=>c.toLowerCase()===cat.toLowerCase());if(known)cat=known;
- const data={name:v('name'),tag:v('tag'),category:cat||'Other',serial:v('serial'),qty:Math.max(1,parseInt(v('qty'))||1),condition:$('#i-cond').value,location:v('loc'),notes:v('notes'),...buyRead('i'),updatedAt:Date.now()};
+ const data={name:v('name'),tag:v('tag'),category:cat||'Other',serial:v('serial'),qty:Math.max(1,parseInt(v('qty'))||1),condition:$('#i-cond').value,location:v('loc'),owner:v('owner'),missing:v('missing'),notes:v('notes'),...buyRead('i'),updatedAt:Date.now()};
  if(!data.name){$('#i-msg').textContent='Give the item a name.';return}
  if(data.tag){const dup=[...S.items].find(([id,d])=>id!==editId&&d.tag&&d.tag.toLowerCase()===data.tag.toLowerCase());if(dup){$('#i-msg').textContent=`Tag ${data.tag} is already used by ${dup[1].name}.`;return}}
  const id=editId;
@@ -1135,8 +1144,8 @@ async function shootPdf(l){
  return d.output('blob')}
 
 const dt=ms=>ms?new Date(ms):'';
-function invRows(){const H=holders();return [['Item','Tag','Category','Serial','Qty','Condition','Stored in','Status','With','Shoot','Out since','Due back','Notes',...BUY_H],
- ...[...S.items].sort((a,b)=>cmp(a[1],b[1])).map(([id,d])=>{const h=H.get(id);return [d.name||'',d.tag||'',d.category||'',d.serial||'',d.qty||1,COND[d.condition]||'Good',d.location||'',h?'Out':'In',h?h.c.person:'',h?h.c.shoot||'':'',h?dt(h.c.outAt):'',h?dt(h.c.dueAt):'',d.notes||'',...buyCells(d)]})]}
+function invRows(){const H=holders();return [['Item','Tag','Category','Serial','Qty','Condition','Stored in','Status','With','Shoot','Out since','Due back','Notes',...BUY_H,'Owned by','Missing'],
+ ...[...S.items].sort((a,b)=>cmp(a[1],b[1])).map(([id,d])=>{const h=H.get(id);return [d.name||'',d.tag||'',d.category||'',d.serial||'',d.qty||1,COND[d.condition]||'Good',d.location||'',h?'Out':'In',h?h.c.person:'',h?h.c.shoot||'':'',h?dt(h.c.outAt):'',h?dt(h.c.dueAt):'',d.notes||'',...buyCells(d),d.owner||'',d.missing||'']})]}
 function logRows(list){const out=[['Out','Back','Person','Shoot','Item','Tag','Due back','Notes']];
  for(const [,c] of list){const r=c.returned||{};for(const i of c.itemIds||[])out.push([dt(c.outAt),r[i]?dt(r[i]):'Still out',c.person||'',c.shoot||'',S.items.get(i)?.name||c.itemNames?.[i]||'Removed item',S.items.get(i)?.tag||'',dt(c.dueAt),c.notes||''])}return out}
 const valueRows=()=>{const g=valueGroups();return [['Side','Category','Value'],...g.flatMap(([n,l])=>l.map(([c,v])=>[n,c,v])),['Total','',g.flatMap(x=>x[1]).reduce((a,x)=>a+x[1],0)]]};
@@ -1146,7 +1155,7 @@ function listRows(){const out=[['Shoot list','Date','Location','Category','Item'
 async function workbook(sheets){await need('xlsx');const X=window.XLSX,wb=X.utils.book_new();
  for(const [n,rows,w] of sheets){const ws=X.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'yyyy-mm-dd hh:mm'});ws['!cols']=w.map(c=>({wch:c}));X.utils.book_append_sheet(wb,ws,n)}
  return new Blob([X.write(wb,{bookType:'xlsx',type:'array'})])}
-const W_INV=[30,10,14,16,5,16,16,8,18,20,17,17,30,12,18,12,13],W_VAL=[18,22,14],W_LOG=[17,17,18,22,10,32,17,30];
+const W_INV=[30,10,14,16,5,16,16,8,18,20,17,17,30,12,18,12,13,16,24],W_VAL=[18,22,14],W_LOG=[17,17,18,22,10,32,17,30];
 $('#xl-all').onclick=e=>offer(e.currentTarget,`equiption-${today()}.xlsx`,()=>workbook([['Inventory',invRows(),W_INV],['Out now',logRows([...S.cos].filter(([,c])=>isActive(c))),W_LOG],['Log',logRows([...S.cos].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0))),W_LOG],['Shoot lists',listRows(),[26,12,20,14,10,32,16,8]],['Value',valueRows(),W_VAL]]));
 $('#xl-log').onclick=e=>offer(e.currentTarget,`gear-log-${$('#l-day').value||today()}.xlsx`,()=>workbook([['Log',logRows(logFiltered()),W_LOG]]));
 $('#ed-pdf').onclick=e=>{const l=S.lists.get(S.cur);if(l)offer(e.currentTarget,`${fslug(l.name)}${l.date?'-'+l.date:''}.pdf`,()=>shootPdf(l))};
@@ -1219,9 +1228,9 @@ function rNinv(){
  for(const id of [...S.nsel])if(!S.nitems.has(id))S.nsel.delete(id);
  const rows=all.map(([id,d])=>({id,d,h:H.get(id)})).filter(({d,h})=>(!ft||d.category===ft)
   &&(fs==='out'||fs==='sent'?h?.c.kind===fs:fs==='one'?low(d):fs==='full'?fullness(d)>=.9:match(fs,d,h))
-  &&(!q||[d.name,d.tag,d.serial,d.category,d.capacity,d.contents,...(d.projects||[]),d.location,d.notes,h?.c.person,h?.c.shoot,h?.c.tracking].join(' ').toLowerCase().includes(q)));
+  &&(!q||[d.name,d.tag,d.serial,d.category,d.capacity,d.contents,...(d.projects||[]),d.location,d.missing,d.notes,h?.c.person,h?.c.shoot,h?.c.tracking].join(' ').toLowerCase().includes(q)));
  $('#nempty').hidden=!(S.loaded&&!all.length);$('#ninvwrap').hidden=!all.length;S.nshown=rows.map(r=>r.id);
- $('#ninv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.nsel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}${useBar(d)}</td><td>${esc(d.contents)}${d.projects?.length?`<div class="chips">${d.projects.map(p=>{const n=C.get(p.toLowerCase()).n;return `<span class="chip${n<2?' low':''}">${esc(p)} · ${copyText_(n)}</span>`}).join('')}</div>`:''}</td><td>${nBadge(d,h)}</td><td><div class="rowacts">${h?'<button class="sm back">Mark back</button>':d.condition==='retired'?'':'<button class="sm mout">Check out</button><button class="sm msent">Send out</button>'}<button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="6" class="sub">Nothing matches these filters.</td></tr>';
+ $('#ninv tbody').innerHTML=rows.map(({id,d,h})=>`<tr data-id="${esc(id)}"><td><input type="checkbox" class="pick" aria-label="Select ${esc(d.name)}"${S.nsel.has(id)?' checked':''}></td><td><div class="withth">${thumb(id,d)}<div><b>${esc(d.name)}</b>${d.qty>1?' ×'+esc(d.qty):''}${d.serial?`<div class="sub">S/N ${esc(d.serial)}</div>`:''}${d.location?`<div class="sub">${esc(d.location)}</div>`:''}${ownNote(d)}${warrNote(d)}</div></div></td><td class="tag">${esc(d.tag)}</td><td>${esc(d.category)}${useBar(d)}</td><td>${esc(d.contents)}${d.projects?.length?`<div class="chips">${d.projects.map(p=>{const n=C.get(p.toLowerCase()).n;return `<span class="chip${n<2?' low':''}">${esc(p)} · ${copyText_(n)}</span>`}).join('')}</div>`:''}</td><td>${nBadge(d,h)}</td><td><div class="rowacts">${h?'<button class="sm back">Mark back</button>':d.condition==='retired'?'':'<button class="sm mout">Check out</button><button class="sm msent">Send out</button>'}<button class="sm edit">Edit</button></div></td></tr>`).join('')||'<tr><td></td><td colspan="6" class="sub">Nothing matches these filters.</td></tr>';
  $('#ncount').textContent=`${rows.length} of ${all.length} items${sumText(rows.map(r=>r.d))}`;
  const few=[...C.values()].filter(e=>e.n<2).length;$('#lowbar').hidden=!few;$('#low-t').textContent=`${few} project${few===1?' has':'s have'} fewer than two safe copies`;$('#nall').checked=rows.length>0&&rows.every(r=>S.nsel.has(r.id));rNsel()}
 function rNsel(){$('#nselbar').hidden=!S.nsel.size;$('#nseln').textContent=`${S.nsel.size} selected`}
@@ -1236,7 +1245,7 @@ function rNout(){
   ${c.notes?`<div class="sub">${esc(c.notes)}</div>`:''}<div class="row"><button class="pri ret-all">All back</button></div></article>`}).join('')
   ||`<div class="empty" style="grid-column:1/-1"><h2>${nkind==='sent'?'Nothing is sent out':nkind==='out'?'Nothing is checked out':'Everything is in house'}</h2><p>Check out a drive when someone on the team takes it. Send it out when it goes to a client or another studio.</p></div>`}
 
-const SPECS=[['cpu','Processor'],['gpu','Graphics'],['ram','Memory'],['disk','Storage'],['mon','Monitor'],['soft','Software']];
+const SPECS=[['cpu','Processor'],['gpu','Graphics'],['ram','Memory'],['disk','Storage'],['mon','Monitor'],['input','Keyboard and mouse'],['audio','Speakers and headphones'],['soft','Software'],['assigned','Main user'],['serial','Serial number']];
 function rPanels(){const H=holders(S.ncos),ps=npanels();
  $('#pcards').innerHTML=ps.map(([id,d])=>{const h=H.get(id),c=h?.c,late=c&&isLate(c),sp=SPECS.filter(([k])=>d[k]);
   const b=c?`<span class="badge b-out">${late?'Over time':'In use'}</span>`:d.condition==='repair'?'<span class="badge b-rep">In repair</span>':d.condition==='retired'?'<span class="badge b-ret">Retired</span>':'<span class="badge b-in">Free</span>';
@@ -1272,14 +1281,14 @@ function openNitem(id){nid=id||null;const d=id?S.nitems.get(id):{category:$('#nf
  const ts=[...new Set([...TYPES,...nTypes(),d.category||'HDD'])];
  $('#n-type').innerHTML=ts.map(t=>`<option>${esc(t)}</option>`).join('')+`<option value="${NEWCAT}">+ Add new type…</option>`;$('#n-type').value=d.category||'HDD';
  $('#n-type-new').hidden=true;$('#n-type-new').value='';
- for(const [k,f] of [['name','name'],['cap','capacity'],['tag','tag'],['serial','serial'],['loc','location'],['contents','contents'],['used','used'],['notes','notes']])$('#n-'+k).value=d[f]||'';
+ for(const [k,f] of [['name','name'],['cap','capacity'],['tag','tag'],['serial','serial'],['loc','location'],['missing','missing'],['contents','contents'],['used','used'],['notes','notes']])$('#n-'+k).value=d[f]||'';$('#n-qty').value=d.qty||1;
  $('#n-projects').value=(d.projects||[]).join(', ');$('#n-cloud').checked=!!d.cloud;PF_.n.reset(id,d);buyFill('n',d);
  $('#n-cond').value=d.condition||'good';$('#dlg-nitem').showModal();$('#n-name').focus()}
 $('#n-type').addEventListener('change',e=>{const n=e.target.value===NEWCAT;$('#n-type-new').hidden=!n;if(n)$('#n-type-new').focus()});
 $('#f-nitem').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$('#n-'+k).value.trim(),id=nid;
  let type=$('#n-type').value;if(type===NEWCAT){type=v('type-new');if(!type){$('#n-msg').textContent='Type a name for the new type.';return}
   type=[...TYPES,...nTypes()].find(t=>t.toLowerCase()===type.toLowerCase())||type}
- const data={seg:'np',kind:'item',name:v('name'),category:type,capacity:v('cap'),tag:v('tag'),serial:v('serial'),condition:$('#n-cond').value,location:v('loc'),contents:v('contents'),used:v('used'),projects:[...new Map(v('projects').split(',').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).reverse().map(x=>[x.toLowerCase(),x])).values()].reverse(),cloud:$('#n-cloud').checked,notes:v('notes'),...buyRead('n'),updatedAt:Date.now()};
+ const data={seg:'np',kind:'item',name:v('name'),category:type,capacity:v('cap'),tag:v('tag'),serial:v('serial'),condition:$('#n-cond').value,location:v('loc'),qty:Math.max(1,parseInt(v('qty'))||1),missing:v('missing'),contents:v('contents'),used:v('used'),projects:[...new Map(v('projects').split(',').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).reverse().map(x=>[x.toLowerCase(),x])).values()].reverse(),cloud:$('#n-cloud').checked,notes:v('notes'),...buyRead('n'),updatedAt:Date.now()};
  if(!data.name){$('#n-msg').textContent='Give the item a name.';return}
  if(data.used){const cap=toGB(data.capacity),u=toGB(data.used,unitOf(data.capacity));
   if(u==null){$('#n-msg').textContent='Type the space used as a size, like 2.5 TB or 800 GB.';return}
@@ -1334,13 +1343,14 @@ $('#f-mv').addEventListener('submit',async e=>{e.preventDefault();const m=$('#m-
   $('#dlg-mv').close();S.nsel.clear();toast(`${ids.length} item${ids.length>1?'s':''} ${sent?'sent':'checked out'} to ${person}`);nkind='';nKindUi();location.hash='sent';render()}});
 
 /* editing panels */
-let pid=null,uid=null;const PF=['name','cpu','gpu','ram','disk','mon','soft','notes'];
+let pid=null,uid=null;const PF=['name','cpu','gpu','ram','disk','mon','input','audio','assigned','serial','soft','notes'];
 function openPanel(id){pid=id||null;const d=id?S.nitems.get(id):{};$('#p-title').textContent=id?'Edit panel':'Add editing panel';$('#p-del').hidden=!id;$('#p-msg').textContent='';
  for(const k of PF)$('#p-'+k).value=d[k]||'';$('#p-loc').value=d.location||'';$('#p-cond').value=d.condition||'good';PF_.p.reset(id,d);buyFill('p',d);$('#dlg-panel').showModal();$('#p-name').focus()}
 $('#f-panel').addEventListener('submit',async e=>{e.preventDefault();const id=pid,data={seg:'np',kind:'panel',location:$('#p-loc').value.trim(),condition:$('#p-cond').value,updatedAt:Date.now()};
  for(const k of PF)data[k]=$('#p-'+k).value.trim();Object.assign(data,buyRead('p'));
  if(!data.name){$('#p-msg').textContent='Give the panel a name.';return}
- if(npanels().some(([i,d])=>i!==id&&d.name.toLowerCase()===data.name.toLowerCase())){$('#p-msg').textContent='There is already a panel with that name.';return}
+ const was=id&&S.nitems.get(id)?.name;
+ if(data.name!==was&&npanels().some(([i,d])=>i!==id&&d.name.toLowerCase()===data.name.toLowerCase()&&(!data.serial||!d.serial||data.serial.toLowerCase()===d.serial.toLowerCase()))){$('#p-msg').textContent='There is already a panel with that name. Add its serial number to tell them apart.';return}
  if(await saveItem('p',id,data)){$('#dlg-panel').close();toast(id?'Saved':`Added ${data.name}`)}});
 delButton($('#p-del'),$('#p-msg'),$('#dlg-panel'),()=>pid);
 $('#f-use').addEventListener('submit',async e=>{e.preventDefault();const m=$('#u-msg'),id=uid,person=$('#u-person').value.trim(),h=holders(S.ncos).get(id),d=S.nitems.get(id);
@@ -1378,11 +1388,11 @@ $('#nlog tbody').addEventListener('click',async e=>{if(!e.target.matches('.ldel'
 /* Excel */
 function nLogSheet(list){const out=[['Kind','From','Back','Person','Project','Item','Label','Due back','Sent with','Tracking','Recorded by','Notes']];
  for(const [,c] of list)for(const i of c.itemIds||[]){const d=S.nitems.get(i),r=(c.returned||{})[i];out.push([c.kind==='panel'?'Editing panel':KIND[c.kind],dt(c.outAt),r?dt(r):c.kind==='panel'?'In use':'Not back',c.person||'',c.shoot||'',d?.name||c.itemNames?.[i]||'Removed item',d?.tag||'',dt(c.dueAt),c.via||'',c.tracking||'',c.recordedBy||'',c.notes||''])}return out}
-function nInvSheet(){const H=holders(S.ncos);return [['Item','Label','Type','Capacity','Serial',"What's on it",'Condition','Stored in','Status','With','Project','Since','Due back','Notes','Space used','Projects','Copy elsewhere',...BUY_H],...nthings().map(([id,d])=>{const c=H.get(id)?.c;return [d.name||'',d.tag||'',d.category||'',d.capacity||'',d.serial||'',d.contents||'',COND[d.condition]||'Good',d.location||'',c?KIND[c.kind]:'In house',c?.person||'',c?.shoot||'',dt(c?.outAt),dt(c?.dueAt),d.notes||'',d.used||'',(d.projects||[]).join(', '),d.cloud?'Yes':'',...buyCells(d)]})]}
+function nInvSheet(){const H=holders(S.ncos);return [['Item','Label','Type','Capacity','Serial',"What's on it",'Condition','Stored in','Status','With','Project','Since','Due back','Notes','Space used','Projects','Copy elsewhere',...BUY_H,'Qty','Missing'],...nthings().map(([id,d])=>{const c=H.get(id)?.c;return [d.name||'',d.tag||'',d.category||'',d.capacity||'',d.serial||'',d.contents||'',COND[d.condition]||'Good',d.location||'',c?KIND[c.kind]:'In house',c?.person||'',c?.shoot||'',dt(c?.outAt),dt(c?.dueAt),d.notes||'',d.used||'',(d.projects||[]).join(', '),d.cloud?'Yes':'',...buyCells(d),d.qty||1,d.missing||'']})]}
 const copySheet=()=>[['Project','Safe copies','Drives','Copy elsewhere'],...[...copies().values()].sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name)).map(e=>[e.name,e.n,e.on.map(x=>label(x.d)+(x.why?` (${x.why})`:'')).join(', '),e.elsewhere?'Yes':''])]
-function nPanelSheet(){const H=holders(S.ncos);return [['Panel','Room','Processor','Graphics','Memory','Storage','Monitor','Software','Condition','Status','Editor','Project','Since','Notes',...BUY_H],...npanels().map(([id,d])=>{const c=H.get(id)?.c;return [d.name,d.location||'',...SPECS.map(([k])=>d[k]||''),d.condition==='good'?'Working':COND[d.condition]||'Working',c?'In use':['repair','retired'].includes(d.condition)?'Unavailable':'Free',c?.person||'',c?.shoot||'',dt(c?.outAt),d.notes||'',...buyCells(d)]})]}
+function nPanelSheet(){const H=holders(S.ncos);return [['Panel','Room',...SPECS.map(([,l])=>l),'Condition','Status','Editor','Project','Since','Notes',...BUY_H],...npanels().map(([id,d])=>{const c=H.get(id)?.c;return [d.name,d.location||'',...SPECS.map(([k])=>d[k]||''),d.condition==='good'?'Working':COND[d.condition]||'Working',c?'In use':['repair','retired'].includes(d.condition)?'Unavailable':'Free',c?.person||'',c?.shoot||'',dt(c?.outAt),d.notes||'',...buyCells(d)]})]}
 const W_NL=[14,17,17,20,22,30,12,17,18,18,16,30],byTime=l=>[...l].sort((a,b)=>(b[1].outAt||0)-(a[1].outAt||0));
-$('#nxl').onclick=e=>offer(e.currentTarget,`equiption-non-production-${today()}.xlsx`,()=>workbook([['Inventory',nInvSheet(),[30,12,12,10,18,34,16,16,12,20,20,17,17,30,12,30,14,12,18,12,13]],['Project copies',copySheet(),[28,12,50,14]],['Out and sent',nLogSheet(byTime(S.ncos).filter(([,c])=>c.kind!=='panel'&&isActive(c))),W_NL],['Editing panels',nPanelSheet(),[20,16,20,20,12,16,18,30,14,12,18,20,17,30]],['Log',nLogSheet(byTime(S.ncos)),W_NL],['Value',valueRows(),W_VAL]]));
+$('#nxl').onclick=e=>offer(e.currentTarget,`equiption-non-production-${today()}.xlsx`,()=>workbook([['Inventory',nInvSheet(),[30,12,12,10,18,34,16,16,12,20,20,17,17,30,12,30,14,12,18,12,13,6,24]],['Project copies',copySheet(),[28,12,50,14]],['Out and sent',nLogSheet(byTime(S.ncos).filter(([,c])=>c.kind!=='panel'&&isActive(c))),W_NL],['Editing panels',nPanelSheet(),[20,16,20,20,12,16,18,24,24,30,16,18,14,12,18,20,17,30]],['Log',nLogSheet(byTime(S.ncos)),W_NL],['Value',valueRows(),W_VAL]]));
 $('#nxl-log').onclick=e=>offer(e.currentTarget,`non-production-log-${$('#nl-day').value||today()}.xlsx`,()=>workbook([['Log',nLogSheet(nLogRows()),W_NL]]));
 
 /* ==================== calendar: shoots, due dates and editing panels, week by week ==================== */
